@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
+import io.github.russian03.touchgrass.R
 
 /** Estado real de la protección, no solo lo que dice el ajuste de accesibilidad. */
 enum class ProtectionState {
@@ -26,6 +27,9 @@ enum class ProtectionState {
 
 object AccessibilityStatus {
 
+    /** Por nombre: la clase solo existe desde Android 13. */
+    private const val SWIPE_GUARD_CLASS = "io.github.russian03.touchgrass.gestures.SwipeGuardService"
+
     fun state(context: Context): ProtectionState {
         val expected = ComponentName(context, TouchGrassAccessibilityService::class.java)
         return stateOf(
@@ -43,6 +47,10 @@ object AccessibilityStatus {
     /** Si TouchGrass está activado en el ajuste de Accesibilidad, aunque el servicio no esté en marcha. */
     fun isEnabledInSettings(context: Context): Boolean =
         isEnabledInSettings(context, ComponentName(context, TouchGrassAccessibilityService::class.java))
+
+    /** Si el servicio opcional «Sin deslizar» está activado en Accesibilidad. No cuenta como protección. */
+    fun isSwipeGuardEnabled(context: Context): Boolean = context.resources.getBoolean(R.bool.swipe_guard_available) &&
+        isEnabledInSettings(context, ComponentName(context.packageName, SWIPE_GUARD_CLASS))
 
     private fun isEnabledInSettings(context: Context, expected: ComponentName): Boolean {
         val enabled =

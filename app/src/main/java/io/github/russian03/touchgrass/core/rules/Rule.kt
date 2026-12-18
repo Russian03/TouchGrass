@@ -32,9 +32,14 @@ data class Place(val id: String, val match: Match)
  * lo único que se ve): si la regla casaba en la mirada anterior y ahora solo se ve esa hoja,
  * sigue bloqueando. Por sí sola no bloquea. Con [silentBack] no se muestra
  * pausa: el servicio cierra lo que haya abierto con un atrás silencioso (la vista previa al
- * mantener pulsado, o su menú). Con [cover] no hay pausa: se cubre el feed con una capa sobre la zona que
- * dibujan las posiciones de [CoverSpec], y el botón de la capa hace su propia salida ([action] solo es
- * obligatoria por el formato).
+ * mantener pulsado, o su menú). Con [goTo] la pantalla no está permitida: no hay pausa, se lleva al usuario
+ * a otro sitio («following» o «search») y [action] solo es obligatoria por el formato. Con [navBar] la pantalla
+ * es la de «Siguiendo», y se le pone la barra de navegación propia; los [shields] son vistas (p. ej. la flecha de
+ * volver) sobre las que se pone un escudo transparente que no deja tocarlas. [exits] son botones que sacan de la pantalla (la flecha de volver de la búsqueda, la cruz de crear): se les
+ * pone encima un escudo que, al tocarlo, pone la pantalla de espera antes de que la app cambie y luego pulsa el botón.
+ * [anchors] son las pestañas reales de la app, que se miden para poner la barra propia justo sobre la
+ * de la app. [onlyFrom], si no está vacía,
+ * limita la regla a cuando el usuario viene de esos lugares.
  */
 @Serializable
 data class Rule(
@@ -46,35 +51,13 @@ data class Rule(
     val pager: String? = null,
     val coveredBy: Match? = null,
     val silentBack: Boolean = false,
-    val cover: CoverSpec? = null,
+    val goTo: String? = null,
+    val navBar: Boolean = false,
+    val shields: List<String> = emptyList(),
+    val anchors: List<String> = emptyList(),
+    val exits: List<String> = emptyList(),
+    val onlyFrom: List<String> = emptyList(),
 )
-
-/**
- * Qué posiciones se leen para saber dónde va la capa: [header] es el id de la cabecera (su borde de abajo
- * es donde empieza la capa), [list] el de la lista del feed (donde empieza si la cabecera no se ve) y [nav]
- * el de una pestaña de la barra de navegación (su borde de arriba es donde acaba la capa; sus lados y su
- * parte de abajo, donde van las franjas que tapan el resto) y [title] el del título de la cabecera (entre
- * cuyos lados va un escudo transparente que no deja tocarlo ni deslizar por ahí). La capa cubre también
- * las historias. Con [pill], la barra de navegación se mide como la pastilla que es, no como el rectángulo de
- * sus pestañas.
- */
-@Serializable
-data class CoverSpec(
-    val header: String,
-    val nav: String,
-    val list: String? = null,
-    val title: String? = null,
-    val pill: PillSpec? = null,
-)
-
-/**
- * La barra de navegación es una pastilla redondeada más grande que sus pestañas: su fondo sobresale [horizontalDp]
- * a cada lado y [verticalDp] arriba y abajo, y es redondeada del todo (radio = mitad del alto). Son medidas de
- * Instagram en dp: en cualquier móvil con esa versión de Instagram salen igual (se convierten con la densidad).
- * Sin `pill`, la barra se trata como un rectángulo del tamaño de sus pestañas.
- */
-@Serializable
-data class PillSpec(val horizontalDp: Int, val verticalDp: Int)
 
 /** Permite la regla si se llega desde [place]; con [untilScroll], solo hasta pasar de página. */
 @Serializable
@@ -94,7 +77,13 @@ data class Match(val allOf: List<Condition>, val noneOf: List<Condition> = empty
  * pestañas de TikTok («Para ti», «Siguiendo»…).
  */
 @Serializable
-data class Condition(val viewId: String, val selected: Boolean? = null, val text: List<String> = emptyList())
+data class Condition(
+    val viewId: String,
+    val selected: Boolean? = null,
+    val text: List<String> = emptyList(),
+    /** Si se indica, la vista debe tener (o no) el foco de entrada. */
+    val focused: Boolean? = null,
+)
 
 @Serializable
 sealed interface Action {

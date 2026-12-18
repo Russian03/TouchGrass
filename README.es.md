@@ -23,22 +23,27 @@
 
 TouchGrass funciona **por encima de las apps oficiales**. Sigues usando Instagram y TikTok
 para lo que de verdad quieres (mensajes, publicaciones de tus amigos, historias, perfiles),
-pero en cuanto entras en el scroll de vídeos, una pausa a pantalla completa lo tapa.
+pero en cuanto entras en el scroll de vídeos, TouchGrass interviene: en TikTok una pausa a
+pantalla completa lo tapa, y en Instagram te lleva de vuelta a *Siguiendo*.
 
 Si de verdad quieres verlos, pides unos minutos de un **saldo diario** que eliges tú. Cuando
 se acaban, vuelve la pausa.
 
 ## Qué hace
 
-- **Bloquea solo el scroll.** Los Reels de Instagram (la pestaña y el visor) y las pestañas
-  *Para ti* y *Comunidad* de TikTok. Todo lo demás queda libre.
-  Al salir de la pausa en TikTok vuelves a *Siguiendo*.
-- **Un Inicio de Instagram más tranquilo.** *Para ti* se tapa con una pantalla verde (sin pausa y sin
-  contar en tus estadísticas) con botones para ir a *Siguiendo*, pedir tiempo o salir de la app.
-  *Siguiendo* queda libre.
-- **Excepciones con sentido.** Un reel que abres desde un perfil, un chat, Inicio o Guardados
-  se ve con normalidad. Desde un chat, Inicio o Guardados, al pasar al siguiente reel sale la
-  pausa.
+- **Bloquea solo el scroll.** Las pestañas *Para ti* y *Comunidad* de TikTok se tapan con una
+  pausa (al salir vuelves a *Siguiendo*). En Instagram, *Para ti*, la pestaña Reels y la
+  cuadrícula de Buscar no se pueden usar: te lleva a *Siguiendo*, tapando el cambio con una
+  pantalla blanca con una ruedita.
+- **Instagram, solo desde *Siguiendo*.** TouchGrass dibuja su propia barra de navegación
+  encima de la de Instagram, con crear, inicio, mensajes, buscar, perfil y un botón de
+  TouchGrass para pedir tiempo. Mensajes, tu perfil, crear y la barra de búsqueda funcionan
+  con normalidad. Un reel abierto desde Buscar te devuelve a la barra de búsqueda. Los reels
+  que abres desde *Siguiendo* o un perfil se ven libremente. La barra solo sale en las
+  pantallas principales, no dentro de una publicación, un chat o un perfil.
+- **Sin deslizar (opcional, Android 13+).** Un segundo servicio de accesibilidad, apagado por
+  defecto y con su propio consentimiento, impide deslizar de lado entre pestañas en las
+  pantallas principales de Instagram. Nunca lee textos. No actúa mientras usas tiempo pedido.
 - **Saldo diario.** Eliges cuántos minutos al día puedes desbloquear (hasta 4 h). El día se
   renueva a las 8:00. Bajar el límite se aplica al momento; subirlo, a partir del mes siguiente.
 - **Pedir tiempo, con motivo.** Eliges la app, los minutos y para qué (Baño, Comer, Bus,
@@ -48,7 +53,7 @@ se acaban, vuelve la pausa.
   calendario del mes y cuántas veces te frenó la pausa.
 - **Difícil de saltar.** Los desbloqueos se miden con un reloj que no se puede cambiar, el
   saldo exige fecha y hora automáticas, y quitar la protección queda apuntado.
-- **Silencia el scroll.** Mientras se ve la pausa, el vídeo no suena y los botones de volumen
+- **Silencia TikTok.** Mientras se ve la pausa, el vídeo no suena y los botones de volumen
   no hacen nada.
 - **Privacidad total.** Sin permiso de Internet, sin cuentas y sin analítica. Nada sale de tu
   móvil.
@@ -61,8 +66,10 @@ pantalla (por ejemplo, «pestaña de Reels, seleccionada») y, en TikTok, el nom
 pestañas de arriba. Nunca lee mensajes, textos de publicaciones, nombres ni lo que escribes.
 
 Cuando esos identificadores coinciden con una zona bloqueada, TouchGrass pone encima una
-pausa a pantalla completa. La app oficial sigue funcionando debajo: no se modifica, ni se
-inyecta, ni se parchea nada.
+pausa a pantalla completa (TikTok) o te lleva a *Siguiendo* y dibuja su propia barra de
+navegación (Instagram). La app oficial sigue funcionando debajo: no se modifica, ni se
+inyecta, ni se parchea nada. Para moverte, pulsa por ti los botones de Instagram, como lo
+haría un dedo.
 
 Las reglas de detección están en pequeños ficheros JSON (`app/src/main/assets/rules/`), para
 poder actualizarlas cuando Instagram o TikTok cambien sus apps.
@@ -165,6 +172,11 @@ clave de TouchGrass. No la instales: descárgala solo de las Releases de este re
 - El servicio solo observa Instagram, TikTok y la pantalla de inicio, y solo guarda
   identificadores de botones. Nunca lee mensajes, publicaciones, nombres ni contraseñas, y no
   guarda lo que hay en tu pantalla.
+- Guarda en tu móvil dónde está la barra de pestañas de Instagram (cuatro números), para
+  colocar la suya a la primera.
+- El servicio opcional *Sin deslizar* recibe tus toques mientras están delante las pantallas
+  principales de Instagram, solo para tragar los deslizamientos laterales. No lee textos ni
+  guarda nada.
 - Tu nombre, tu límite, los desbloqueos (con su motivo) y las estadísticas se guardan solo en
   tu móvil y no se copian a la nube.
 

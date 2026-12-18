@@ -23,24 +23,25 @@
 
 TouchGrass sits **on top of the official apps**. You keep using Instagram and TikTok for what
 you actually want (messages, your friends' posts, stories, profiles), but the moment you
-enter the endless video feed, a calm full-screen pause covers it.
+enter the endless video feed, TouchGrass steps in: on TikTok a calm full-screen pause covers it,
+and on Instagram it takes you back to *Following*.
 
 If you really want to watch, you ask for a few minutes from a **daily budget** that you set
 yourself. When they run out, the pause comes back.
 
 ## Features
 
-- **Blocks only the scroll.** Instagram Reels (tab and viewer) and TikTok's *For You* and
-  *Community* tabs. Everything else stays free.
-  Leaving the pause on TikTok takes you to *Following*.
-  Opening the comments doesn't get you past the pause.
-  Holding a reel in Search doesn't let you watch it either.
-- **A calmer Instagram Home.** The *For you* feed is covered by a green screen (no pause, and it
-  doesn't count in your stats) with buttons to go to *Following*, ask for time or leave the app.
-  *Following* stays free.
-- **Smart exceptions.** A reel opened from a profile, a chat, your feed or your saved posts
-  plays normally. From a chat, your feed or your saved posts, swiping to the next reel brings
-  the pause.
+- **Blocks only the scroll.** TikTok's *For You* and *Community* tabs get a pause (leaving it
+  takes you to *Following*). On Instagram, *For you*, the Reels tab and the Search grid are off
+  limits: you are taken to *Following*, behind a white screen with a spinner.
+- **Instagram only from *Following*.** TouchGrass draws its own navigation bar on top of
+  Instagram's, with create, home, messages, search, profile and a TouchGrass button to ask for
+  time. Messages, your profile, create and the search bar work normally. A reel opened from
+  Search sends you back to the search bar. Reels you open from *Following* or a profile play
+  freely. The bar only shows on the main screens, not inside a post, a chat or a profile.
+- **No sideways swiping (optional, Android 13+).** A second accessibility service, off by
+  default and with its own consent, stops swipes between tabs on Instagram's main screens. It
+  never reads text. It does nothing while you are using requested time.
 - **Daily budget.** Choose how many minutes per day you can unlock (up to 4 h). The day resets
   at 8:00. Lowering the limit applies at once. Raising it only applies from the next month.
 - **Ask for time, with a reason.** Pick the app, the minutes and why (bathroom, food, bus,
@@ -50,7 +51,7 @@ yourself. When they run out, the pause comes back.
   and how often the pause stopped you.
 - **Hard to cheat.** Unlocks are timed with a clock you can't change, the budget needs
   automatic date and time, and turning the protection off is remembered.
-- **Silences the feed.** While the pause is on, the video is muted and the volume buttons do
+- **Silences TikTok.** While the pause is on, the video is muted and the volume buttons do
   nothing.
 - **100% private.** No internet permission, no accounts, no analytics. Nothing leaves your
   phone.
@@ -62,8 +63,10 @@ home screen. It looks only at the internal *IDs* of the on-screen buttons (for e
 tab, selected") and, on TikTok, the name of the top tabs. It never reads messages, captions,
 names or anything typed.
 
-When those IDs match a blocked area, TouchGrass places a full-screen pause on top. The
-official app keeps running underneath, so nothing is modified, injected or patched.
+When those IDs match a blocked area, TouchGrass places a full-screen pause on top (TikTok) or
+takes you to *Following* and draws its own navigation bar (Instagram). The official app keeps
+running underneath, so nothing is modified, injected or patched. To move you around, it presses
+Instagram's own buttons for you, as a finger would.
 
 The detection rules live in small JSON files (`app/src/main/assets/rules/`), so they can be
 updated when Instagram or TikTok change their apps.
@@ -165,6 +168,10 @@ TouchGrass key. Don't install it: download only from this repo's Releases.
 - The service only watches Instagram, TikTok and your home screen, and only keeps button
   IDs. It never reads messages, posts, names or passwords, and never stores what's on your
   screen.
+- It remembers, on your phone, where Instagram's tab bar is (four numbers), to place its own
+  bar right the first time.
+- The optional *Sin deslizar* service gets your touches while Instagram's main screens are in
+  front, only to swallow sideways swipes. It reads no text and stores nothing.
 - Your name, limit, unlocks (with their reason) and stats are stored only on your phone and
   excluded from cloud backups.
 

@@ -1,9 +1,18 @@
 {
-  "version": 16,
+  "version": 21,
   "packageName": "com.instagram.android",
   "name": "Instagram",
-  "blocks": "Reels",
+  "blocks": "Siguiendo",
   "places": [
+    {
+      "id": "following",
+      "match": {
+        "allOf": [
+          { "viewId": "action_bar_title", "text": ["Siguiendo", "Following", "Favoritos", "Favorites"] },
+          { "viewId": "action_bar_button_back" }
+        ]
+      }
+    },
     { "id": "chat", "match": { "allOf": [{ "viewId": "thread_fragment_container" }] } },
     { "id": "saved", "match": { "allOf": [{ "viewId": "saved_view_pager" }] } },
     { "id": "profile", "match": { "allOf": [{ "viewId": "profile_viewpager" }] } },
@@ -16,29 +25,73 @@
   ],
   "rules": [
     {
-      "id": "reels_tab",
-      "description": "Pestaña de Reels",
+      "id": "following_nav",
+      "description": "«Siguiendo»: la única pantalla permitida; lleva la barra de navegación propia",
       "match": {
-        "allOf": [{ "viewId": "clips_tab", "selected": true }]
+        "allOf": [
+          { "viewId": "action_bar_title", "text": ["Siguiendo", "Following", "Favoritos", "Favorites"] },
+          { "viewId": "action_bar_button_back" }
+        ]
       },
-      "action": { "type": "click", "target": "feed_tab" },
-      "coveredBy": { "allOf": [{ "viewId": "bottom_sheet_container" }] }
+      "action": { "type": "back" },
+      "navBar": true,
+      "shields": ["action_bar_button_back"],
+      "anchors": ["feed_tab", "profile_tab"]
+    },
+    {
+      "id": "inbox_nav",
+      "description": "Bandeja de mensajes (no un chat): barra propia",
+      "match": {
+        "allOf": [{ "viewId": "direct_tab", "selected": true }],
+        "noneOf": [{ "viewId": "thread_fragment_container" }]
+      },
+      "action": { "type": "back" },
+      "navBar": true,
+      "anchors": ["feed_tab", "profile_tab"]
+    },
+    {
+      "id": "profile_nav",
+      "description": "Perfil propio (pestaña de perfil): barra propia",
+      "match": {
+        "allOf": [{ "viewId": "profile_tab", "selected": true }, { "viewId": "profile_viewpager" }],
+        "noneOf": [{ "viewId": "clips_viewer_view_pager" }]
+      },
+      "action": { "type": "back" },
+      "navBar": true,
+      "anchors": ["feed_tab", "profile_tab"]
+    },
+    {
+      "id": "search_exit",
+      "description": "Búsqueda con la flecha de volver: al pulsarla se adelanta la pantalla de espera",
+      "match": { "allOf": [{ "viewId": "action_bar_search_edit_text" }, { "viewId": "action_bar_button_back" }] },
+      "action": { "type": "click", "target": "action_bar_button_back" },
+      "exits": ["action_bar_button_back"]
+    },
+    {
+      "id": "create_exit",
+      "description": "Crear (cámara de publicación, historia o reel): al pulsar la cruz se adelanta la pantalla de espera",
+      "match": { "allOf": [{ "viewId": "camera_home_button" }, { "viewId": "camera_shutter_button" }] },
+      "action": { "type": "back" },
+      "exits": ["camera_home_button"]
     },
     {
       "id": "reels_viewer",
-      "description": "Visor de Reels y posts (Explorar, sugeridos)",
+      "description": "Visor de reels abierto desde Buscar: atrás, a la barra de búsqueda",
+      "match": { "allOf": [{ "viewId": "clips_viewer_view_pager" }] },
+      "action": { "type": "back" },
+      "silentBack": true,
+      "onlyFrom": ["explore"]
+    },
+    {
+      "id": "explore_blank",
+      "description": "Pantalla sin identificadores abierta desde Buscar (un tipo de vídeo que Instagram no etiqueta)",
       "match": {
-        "allOf": [{ "viewId": "clips_viewer_view_pager" }]
+        "allOf": [{ "viewId": "layout_container_parent" }],
+        "noneOf": [{ "viewId": "feed_tab" }, { "viewId": "action_bar_search_edit_text" }]
       },
       "action": { "type": "back" },
-      "pager": "clips_viewer_view_pager",
-      "coveredBy": { "allOf": [{ "viewId": "bottom_sheet_container" }] },
-      "allowFrom": [
-        { "place": "profile" },
-        { "place": "chat", "untilScroll": true },
-        { "place": "feed", "untilScroll": true },
-        { "place": "saved", "untilScroll": true }
-      ]
+      "silentBack": true,
+      "onlyFrom": ["explore"]
     },
     {
       "id": "explore_peek",
@@ -53,9 +106,7 @@
     {
       "id": "explore_menu",
       "description": "Menú contextual que queda tras soltar la vista previa de Buscar (solo si se viene de Buscar)",
-      "match": {
-        "allOf": [{ "viewId": "context_menu_options_list" }]
-      },
+      "match": { "allOf": [{ "viewId": "context_menu_options_list" }] },
       "action": { "type": "back" },
       "silentBack": true,
       "allowFrom": [
@@ -67,8 +118,43 @@
       ]
     },
     {
-      "id": "feed_cover",
-      "description": "Inicio en «Para ti» (se cubre con una pantalla verde)",
+      "id": "reels_tab",
+      "description": "Pestaña de Reels: a Siguiendo",
+      "match": { "allOf": [{ "viewId": "clips_tab", "selected": true }] },
+      "action": { "type": "back" },
+      "goTo": "following"
+    },
+    {
+      "id": "explore_grid",
+      "description": "Cuadrícula de Buscar: a Siguiendo, salvo con la barra de búsqueda con el foco (se está escribiendo)",
+      "match": {
+        "allOf": [{ "viewId": "search_tab", "selected": true }, { "viewId": "grid_card_layout_container" }],
+        "noneOf": [
+          { "viewId": "media_group" },
+          { "viewId": "clips_viewer_view_pager" },
+          { "viewId": "action_bar_search_edit_text", "focused": true }
+        ]
+      },
+      "action": { "type": "back" },
+      "goTo": "following"
+    },
+    {
+      "id": "explore_grid_early",
+      "description": "Cuadrícula de Buscar vista a medio dibujar (aún sin pestañas): a Siguiendo sin esperar",
+      "match": {
+        "allOf": [{ "viewId": "explore_action_bar_right_button_stub" }, { "viewId": "grid_card_layout_container" }],
+        "noneOf": [
+          { "viewId": "media_group" },
+          { "viewId": "clips_viewer_view_pager" },
+          { "viewId": "action_bar_search_edit_text", "focused": true }
+        ]
+      },
+      "action": { "type": "back" },
+      "goTo": "following"
+    },
+    {
+      "id": "home_feed",
+      "description": "Inicio en «Para ti»: a Siguiendo",
       "match": {
         "allOf": [{ "viewId": "feed_tab" }, { "viewId": "android:id/list" }],
         "noneOf": [
@@ -79,17 +165,12 @@
           { "viewId": "clips_viewer_view_pager" },
           { "viewId": "profile_viewpager" },
           { "viewId": "reel_viewer_root" },
-          { "viewId": "bottom_sheet_container" }
+          { "viewId": "bottom_sheet_container" },
+          { "viewId": "action_bar_button_back" }
         ]
       },
-      "action": { "type": "click", "target": "feed_tab" },
-      "cover": {
-        "header": "action_bar_left_button",
-        "nav": "feed_tab",
-        "list": "android:id/list",
-        "title": "action_bar_title_view",
-        "pill": { "horizontalDp": 8, "verticalDp": 4 }
-      }
+      "action": { "type": "back" },
+      "goTo": "following"
     }
   ]
 }

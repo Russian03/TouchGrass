@@ -2,9 +2,6 @@ package io.github.russian03.touchgrass.service
 
 import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
-import io.github.russian03.touchgrass.core.blocking.CoverZone
-import io.github.russian03.touchgrass.core.rules.CoverSpec
-import io.github.russian03.touchgrass.core.rules.PillSpec
 import io.github.russian03.touchgrass.core.snapshot.Bounds
 import io.github.russian03.touchgrass.core.snapshot.ScreenSnapshot
 import io.github.russian03.touchgrass.core.snapshot.ViewNode
@@ -16,25 +13,19 @@ internal object SnapshotBuilder {
 
     /**
      * [texts]: por identificador, los textos que interesan; cualquier otro texto se ignora.
-     * [covers]: reglas con capa, de las que, además, se leen unas posiciones (cabecera, lista y barra de
-     * navegación) y la pantalla; nunca contenido.
+     * [shieldIds]: vistas de las que, además, se lee el borde (para ponerles un escudo encima); nunca contenido.
      */
     fun build(
         root: AccessibilityNodeInfo,
         texts: Map<String, Set<String>> = emptyMap(),
-        covers: List<CoverSpec> = emptyList(),
-        density: Float = 1f,
+        shieldIds: Set<String> = emptySet(),
     ): ScreenSnapshot {
         val packageName = root.packageName?.toString().orEmpty()
         val idPrefix = "$packageName:id/"
         val nodes = mutableListOf<ViewNode>()
+        val boxes = mutableMapOf<String, Bounds>()
         val stack = ArrayDeque<AccessibilityNodeInfo>().apply { add(root) }
         var visited = 0
-        var headerBottom: Int? = null
-        var listTop: Int? = null
-        var nav: Bounds? = null
-        var pill: PillSpec? = null
-        var title: Bounds? = null
 
         while (stack.isNotEmpty() && visited < MAX_NODES) {
             val node = stack.removeLast()
@@ -44,43 +35,16 @@ internal object SnapshotBuilder {
             node.viewIdResourceName
                 ?.let { localViewId(it, idPrefix) }
                 ?.let { id ->
-                    for (spec in covers) {
-                        when (id) {
-                            spec.header -> headerBottom = headerBottom ?: boundsOf(node).bottom
-                            spec.list -> listTop = listTop ?: boundsOf(node).top
-                            spec.nav -> if (nav == null) {
-                                nav = boundsOf(node)
-                                pill = spec.pill
-                            }
-                            spec.title -> title = title ?: boundsOf(node)
-                        }
-                    }
+                    if (id in shieldIds) boxes.getOrPut(id) { boundsOf(node) }
                     val text = texts[id]?.let { wanted -> node.text?.toString()?.takeIf { it in wanted } }
-                    nodes += ViewNode(viewId = id, selected = node.isSelected, text = text)
+                    nodes += ViewNode(viewId = id, selected = node.isSelected, focused = node.isFocused, text = text)
                 }
 
             for (i in 0 until node.childCount) {
                 node.getChild(i)?.let(stack::add)
             }
         }
-        val screen = if (covers.isEmpty()) null else boundsOf(root)
-        val navBar = nav?.let { CoverZone.expandNav(it, pill, density) }
-        return ScreenSnapshot(
-            packageName,
-            nodes,
-            screen,
-            headerBottom,
-            listTop,
-            navBar?.left,
-            navBar?.top,
-            navBar?.bottom,
-            pill != null,
-            nav?.left,
-            nav?.top,
-            nav?.bottom,
-            title?.left,
-            title?.right,
-        )
+        return ScreenSnapshot(packageName, nodes, boxes)
     }
 
     private fun boundsOf(node: AccessibilityNodeInfo): Bounds {

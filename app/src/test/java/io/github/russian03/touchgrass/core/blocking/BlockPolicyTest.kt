@@ -11,7 +11,6 @@ import io.github.russian03.touchgrass.core.navigation.ViewerSession
 import io.github.russian03.touchgrass.core.rules.Action
 import io.github.russian03.touchgrass.core.rules.Allowance
 import io.github.russian03.touchgrass.core.rules.Condition
-import io.github.russian03.touchgrass.core.rules.CoverSpec
 import io.github.russian03.touchgrass.core.rules.Match
 import io.github.russian03.touchgrass.core.rules.Place
 import io.github.russian03.touchgrass.core.rules.Rule
@@ -292,68 +291,71 @@ class BlockPolicyTest {
         assertThat(decide(viewer, origin = session.origin, scrolled = true)).isEqualTo(BlockDecision.Free(null))
     }
 
-    // Regla con cover (pantalla verde sobre el feed, sin pausa)
+    // Reglas que redirigen y regla con la barra propia (sin pausa)
 
-    private val coverRule =
+    private val goToRule =
         Rule(
-            id = "feed_cover",
+            id = "home_feed",
             description = "Inicio en Para ti",
             match = Match(allOf = listOf(Condition("home_tab", selected = true), Condition("header"))),
-            action = Action.Click("home_tab"),
-            cover = CoverSpec(header = "header", nav = "home_tab"),
+            action = Action.Back,
+            goTo = "following",
         )
 
-    private val coverEngine = RuleEngine(listOf(RuleSet(1, APP, listOf(coverRule))))
-    private val screen = Bounds(0, 0, 1220, 2712)
+    private val navRule =
+        Rule(
+            id = "following_nav",
+            description = "Siguiendo",
+            match = Match(allOf = listOf(Condition("title"), Condition("back"))),
+            action = Action.Back,
+            navBar = true,
+            shields = listOf("back"),
+        )
 
-    private fun homeCover(navTop: Int? = 2491) = ScreenSnapshot(
-        APP,
-        listOf(ViewNode("home_tab", selected = true), ViewNode("header")),
-        screen,
-        headerBottom = 300,
-        navLeft = 78,
-        navTop = navTop,
-        navBottom = 2647,
-    )
+    private val flowEngine = RuleEngine(listOf(RuleSet(1, APP, listOf(goToRule, navRule))))
+    private val homeScreen = snapshot(ViewNode("home_tab", selected = true), ViewNode("header"), pkg = APP)
+    private val followingScreen =
+        ScreenSnapshot(APP, listOf(ViewNode("title"), ViewNode("back")), mapOf("back" to Bounds(0, 100, 150, 250)))
 
-    private fun decideCover(
+    private fun decideFlow(
         snapshot: ScreenSnapshot,
         budget: BudgetState? = BudgetState(),
         overlayShowing: Boolean = false,
         leftAtMs: Long = NOW - 10_000,
-    ) = BlockPolicy.decide(coverEngine, snapshot, null, false, budget, time, overlayShowing, NOW, leftAtMs)
+    ) = BlockPolicy.decide(flowEngine, snapshot, null, false, budget, time, overlayShowing, NOW, leftAtMs)
 
     @Test
-    fun `una regla con cover da Cover con su zona`() {
-        val decision = decideCover(homeCover())
-
-        assertThat(decision)
-            .isEqualTo(
-                BlockDecision.Cover(
-                    coverRule,
-                    Bounds(0, 300, 1220, 2491),
-                    listOf(Bounds(0, 2491, 78, 2647), Bounds(1142, 2491, 1220, 2647), Bounds(0, 2647, 1220, 2712)),
-                ),
-            )
+    fun `una regla con goTo da GoTo con su destino`() {
+        assertThat(decideFlow(homeScreen)).isEqualTo(BlockDecision.GoTo(goToRule, "following"))
     }
 
     @Test
-    fun `una regla con cover sin zona deja libre`() {
-        assertThat(decideCover(homeCover(navTop = null))).isEqualTo(BlockDecision.Free(null))
+    fun `una regla con navBar da NavBar con los bordes de sus escudos`() {
+        assertThat(decideFlow(followingScreen))
+            .isEqualTo(BlockDecision.NavBar(navRule, listOf(Bounds(0, 100, 150, 250))))
     }
 
     @Test
-    fun `con un desbloqueo de la app una regla con cover deja libre con lo que queda`() {
+    fun `un escudo sin posicion leida no se pone`() {
+        val noBoxes = ScreenSnapshot(APP, listOf(ViewNode("title"), ViewNode("back")))
+
+        assertThat(decideFlow(noBoxes)).isEqualTo(BlockDecision.NavBar(navRule, emptyList()))
+    }
+
+    @Test
+    fun `con un desbloqueo de la app GoTo y NavBar dejan libre con lo que queda`() {
         val budget = unlocked(APP, agoMs = 20_000)
 
-        assertThat(decideCover(homeCover(), budget = budget)).isEqualTo(BlockDecision.Free(40_000))
+        assertThat(decideFlow(homeScreen, budget = budget)).isEqualTo(BlockDecision.Free(40_000))
+        assertThat(decideFlow(followingScreen, budget = budget)).isEqualTo(BlockDecision.Free(40_000))
     }
 
     @Test
-    fun `una regla con cover no espera al enfriamiento ni a la pausa visible`() {
-        val decision = decideCover(homeCover(), overlayShowing = true, leftAtMs = NOW - 10)
-
-        assertThat(decision).isInstanceOf(BlockDecision.Cover::class.java)
+    fun `GoTo y NavBar no esperan al enfriamiento ni a la pausa visible`() {
+        assertThat(decideFlow(homeScreen, overlayShowing = true, leftAtMs = NOW - 10))
+            .isInstanceOf(BlockDecision.GoTo::class.java)
+        assertThat(decideFlow(followingScreen, overlayShowing = true, leftAtMs = NOW - 10))
+            .isInstanceOf(BlockDecision.NavBar::class.java)
     }
 
     private companion object {

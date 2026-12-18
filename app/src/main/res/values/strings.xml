@@ -2,16 +2,21 @@
     <string name="app_name" translatable="false">TouchGrass</string>
 
     <string name="accessibility_service_label">TouchGrass: bloqueo del scroll</string>
-    <string name="accessibility_service_description">TouchGrass usa este servicio para detectar cuándo entras en el scroll de una app (ahora, los Reels de Instagram y Para ti y Comunidad de TikTok) y taparlo con una pantalla de pausa, que también silencia el sonido. Solo observa las apps que bloquea (ahora, Instagram y TikTok) y solo lee los identificadores de los botones de la interfaz y el nombre de algunas pestañas (como «Para ti»): nunca lee tus mensajes, publicaciones ni nombres. De la pantalla de inicio solo detecta que has vuelto a ella, para quitar la pausa enseguida. Mientras se ve la pausa, los botones de volumen no hacen nada, para que no vuelva el sonido; el resto del tiempo funcionan como siempre. Nada sale de tu móvil.</string>
+    <string name="accessibility_service_description">TouchGrass usa este servicio para detectar cuándo entras en el scroll de una app (ahora, el Para ti, los Reels y Buscar de Instagram y Para ti y Comunidad de TikTok). En TikTok lo tapa con una pantalla de pausa, que también silencia el sonido; en Instagram te lleva a «Siguiendo» y pone una barra de navegación propia. Solo observa las apps que bloquea (ahora, Instagram y TikTok) y solo lee los identificadores de los botones de la interfaz, dónde están las pestañas de Instagram y el nombre de algunas pestañas (como «Para ti»): nunca lee tus mensajes, publicaciones ni nombres. De la pantalla de inicio solo detecta que has vuelto a ella, para quitar la pausa enseguida. Mientras se ve la pausa de TikTok, los botones de volumen no hacen nada, para que no vuelva el sonido; el resto del tiempo funcionan como siempre. Nada sale de tu móvil.</string>
+    <string name="swipe_guard_label">TouchGrass: sin deslizar</string>
+    <string name="swipe_guard_description">Opcional. En las pantallas principales de Instagram impide deslizar hacia los lados para cambiar de pestaña. Para hacerlo recibe tus toques antes que Instagram, decide si se los pasa y repite las pulsaciones. Mira qué app está delante, los identificadores de las vistas de Instagram y dónde están sus pestañas; no lee textos, no guarda nada y nada sale del móvil. Para apagarlo, pulsa bajar volumen tres veces seguidas.</string>
+    <string name="swipe_guard_off">«Sin deslizar» se ha apagado. Actívalo de nuevo en Accesibilidad.</string>
     <string name="block_title">*Respira.*</string>
     <string name="block_subtitle">El scroll está bloqueado. Sal un rato fuera: el feed puede esperar.</string>
     <string name="block_dismiss">Volver atrás</string>
     <string name="block_open_app">Pedir más minutos</string>
-    <string name="feed_cover_title">*Para ti* queda bloqueado</string>
-    <string name="feed_cover_subtitle">Ese feed no se acaba nunca. En Siguiendo solo ves a quien sigues.</string>
-    <string name="feed_cover_go_following">Ir a Siguiendo</string>
-    <string name="feed_cover_ask_time">Pedir tiempo</string>
-    <string name="feed_cover_exit">Salir de la app</string>
+    <string name="nav_add">Crear</string>
+    <string name="nav_messages">Mensajes</string>
+    <string name="nav_home">Siguiendo</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="nav_touchgrass">TouchGrass: pedir tiempo</string>
+    <string name="time_over">Se ha acabado el tiempo. Vuelves a Siguiendo.</string>
 
     <string name="home_service_on">Protección activa</string>
     <string name="home_service_on_detail">El scroll está bloqueado.</string>
@@ -212,7 +217,7 @@
     <string name="onboarding_name_note">Es opcional y solo se guarda en este móvil.</string>
     <string name="onboarding_how_title">Cómo *funciona*</string>
     <string name="onboarding_how_block_title">El scroll, bloqueado</string>
-    <string name="onboarding_how_block_body">Cuando entras en el scroll (por ejemplo, los Reels) aparece una pausa encima. El resto de la app funciona igual.</string>
+    <string name="onboarding_how_block_body">Cuando entras en el scroll de TikTok aparece una pausa encima, y en Instagram te llevamos a «Siguiendo», con una barra propia para moverte. El resto de la app funciona igual.</string>
     <string name="onboarding_how_budget_title">Un saldo diario</string>
     <string name="onboarding_how_budget_body">Cada día, a las 8:00, tienes unos minutos para desbloquear el scroll. Lo que no gastas no se acumula.</string>
     <string name="onboarding_how_unlock_title">Tú decides cuándo</string>
@@ -220,7 +225,7 @@
     <string name="onboarding_disclosure_title">Antes de *activarlo*</string>
     <string name="onboarding_disclosure_intro">TouchGrass necesita el servicio de accesibilidad de Android para saber cuándo estás en el scroll.</string>
     <string name="onboarding_disclosure_reads_title">Qué mira</string>
-    <string name="onboarding_disclosure_reads_body">Solo los identificadores de los botones de las apps que bloquea, ahora Instagram y TikTok (por ejemplo, «pestaña de Reels» o la pestaña «Para ti»), si has vuelto a la pantalla de inicio, en el Inicio de Instagram la posición en pantalla de la cabecera, el feed y la barra de navegación, y, al pulsar «Ir a Siguiendo», el nombre de las opciones de su menú. También mira qué ventanas hay abiertas (sin leerlas) para quitar la pantalla verde al abrir el panel de notificaciones. Mientras se ve la pausa o la pantalla verde, el sonido queda en silencio y los botones de volumen no hacen nada.</string>
+    <string name="onboarding_disclosure_reads_body">Solo los identificadores de los botones de las apps que bloquea, ahora Instagram y TikTok (por ejemplo, «pestaña de mensajes» o la pestaña «Para ti»), si has vuelto a la pantalla de inicio, en Instagram dónde están en pantalla las pestañas y algunos botones, y, al llevarte a «Siguiendo», el nombre de las opciones de su menú. También mira qué ventanas hay abiertas (sin leerlas) para quitar la barra al abrir el panel de notificaciones. Mientras se ve la pausa de TikTok, el sonido queda en silencio y los botones de volumen no hacen nada.</string>
     <string name="onboarding_disclosure_never_title">Qué nunca lee</string>
     <string name="onboarding_disclosure_never_body">Tus mensajes, publicaciones, nombres, contraseñas ni nada de otras apps.</string>
     <string name="onboarding_disclosure_local_title">Nada sale del móvil</string>
@@ -330,10 +335,18 @@
     </plurals>
 
     <!-- Política de privacidad (la misma que docs/PRIVACIDAD.md). -->
-    <string name="privacy_updated">Última actualización: 11 de noviembre de 2026</string>
+    <string name="privacy_updated">Última actualización: 18 de diciembre de 2026</string>
     <string name="privacy_intro">TouchGrass es una app para usar menos el scroll de otras apps. Funciona entera en tu móvil: no tiene cuentas, ni anuncios, ni permiso de Internet.</string>
     <string name="privacy_service_title">Servicio de accesibilidad</string>
-    <string name="privacy_service_body">Con tu permiso, TouchGrass usa el servicio de accesibilidad de Android solo para saber cuándo entras en el scroll de las apps que bloquea (ahora, Instagram y TikTok) y taparlo con una pausa o, en el Inicio de Instagram, con una pantalla verde. Mira los identificadores de los botones de esas apps, el nombre de algunas pestañas (como «Para ti»), si has vuelto a la pantalla de inicio y, en el Inicio de Instagram, dónde están en pantalla la cabecera, el feed y la barra de navegación (solo posiciones, para colocar la pantalla verde y taparla por los lados). Si pulsas «Ir a Siguiendo», lee también el nombre de las dos opciones del menú del selector («Siguiendo» y «Favoritos»). Para quitar la pantalla verde cuando abres el panel de notificaciones o cambias de app, mira qué ventanas hay abiertas y si se ve el panel de notificaciones, sin leer su contenido, y cubre con una capa transparente la barra de estado para que no se pueda bajar el panel. Mientras se ve la pausa o la pantalla verde, el sonido de la app queda en silencio y los botones de volumen no hacen nada. Nunca lee tus mensajes, publicaciones, nombres, contraseñas ni nada de otras apps, y no guarda lo que hay en tu pantalla.</string>
+    <string name="privacy_service_body">Con tu permiso, TouchGrass usa el servicio de accesibilidad de Android solo para saber cuándo entras en el scroll de las apps que bloquea (ahora, Instagram y TikTok). En TikTok lo tapa con una pausa. En Instagram te lleva a «Siguiendo» y pone encima una barra de navegación propia (crear, inicio, mensajes, buscar, perfil y TouchGrass), con una pantalla blanca con una ruedita mientras te lleva. Mira los identificadores de los botones de esas apps, el nombre de algunas pestañas (como «Para ti»), si el título de la pantalla es «Siguiendo» o «Favoritos», si has vuelto a la pantalla de inicio y, en Instagram, dónde están en pantalla las pestañas y algunos botones (solo posiciones, para colocar la barra y tapar la flecha de volver o la cruz de crear). Para llevarte a «Siguiendo», a otra pestaña o a la barra de búsqueda, pulsa por ti botones de Instagram, y lee el nombre de las dos opciones del menú del selector («Siguiendo» y «Favoritos»). Para quitar la barra cuando abres el panel de notificaciones o cambias de app, mira qué ventanas hay abiertas y si se ve el panel de notificaciones, sin leer su contenido. Guarda en tu móvil la última posición de las pestañas de Instagram (cuatro números), para colocar la barra a la primera. Mientras se ve la pausa de TikTok, el sonido de la app queda en silencio y los botones de volumen no hacen nada. Nunca lee tus mensajes, publicaciones, nombres, contraseñas ni nada de otras apps, y no guarda lo que hay en tu pantalla.</string>
+    <string name="settings_swipe_section">Sin *deslizar*</string>
+    <string name="swipe_card_off">Desactivado</string>
+    <string name="swipe_card_on">Activado</string>
+    <string name="swipe_card_body">Opcional. En las pantallas principales de Instagram no se puede deslizar hacia los lados: solo tocar y subir o bajar. Mientras usas el tiempo que has pedido, desliza como siempre. Para apagarlo en cualquier momento, pulsa bajar volumen tres veces seguidas.</string>
+    <string name="swipe_consent_title">Antes de activarlo</string>
+    <string name="swipe_consent_body">Es un segundo servicio de accesibilidad: «TouchGrass: sin deslizar». Con las pantallas principales de Instagram delante recibe tus toques antes que Instagram, decide si se los pasa y repite las pulsaciones. Mira qué app está delante y dónde están las pestañas de Instagram; no lee textos, no guarda nada y nada sale del móvil. Algún gesto puede interpretarse mal.</string>
+    <string name="privacy_swipe_title">Sin deslizar (opcional)</string>
+    <string name="privacy_swipe_body">Si activas el segundo servicio, «Sin deslizar» (Android 13 o superior), mientras están delante las pantallas principales de Instagram (mensajes, perfil, crear, etc.) recibe tus toques antes que Instagram (dónde está el dedo y cómo se mueve), traga los deslizamientos hacia los lados y repite las pulsaciones. Mientras usas el tiempo que has pedido no actúa. Para saber cuándo actuar mira qué app está delante y, en Instagram, los identificadores de las vistas y la posición de las pestañas y del teclado. Escucha el botón de bajar volumen para poder apagarlo. No lee textos, no guarda nada y nada sale del móvil. No hace nada si tienes un lector de pantalla activado.</string>
     <string name="privacy_data_title">Qué se guarda</string>
     <string name="privacy_data_body">En tu móvil se guardan tu nombre (si lo das), tu límite diario, los minutos que pides con su motivo, cuántas veces salta la pausa en cada app y los días en que se quitó la protección, para enseñarte tus estadísticas.</string>
     <string name="privacy_share_title">Con quién se comparte</string>
