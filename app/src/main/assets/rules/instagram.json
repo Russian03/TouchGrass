@@ -35,6 +35,7 @@
       },
       "action": { "type": "back" },
       "navBar": true,
+      "navTab": "home",
       "shields": ["action_bar_button_back"],
       "anchors": ["feed_tab", "profile_tab"]
     },
@@ -47,6 +48,7 @@
       },
       "action": { "type": "back" },
       "navBar": true,
+      "navTab": "messages",
       "anchors": ["feed_tab", "profile_tab"]
     },
     {
@@ -58,6 +60,7 @@
       },
       "action": { "type": "back" },
       "navBar": true,
+      "navTab": "profile",
       "anchors": ["feed_tab", "profile_tab"]
     },
     {

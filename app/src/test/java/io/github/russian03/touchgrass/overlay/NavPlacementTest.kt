@@ -7,39 +7,62 @@ import org.junit.Test
 class NavPlacementTest {
 
     private val width = 1080
+    private val height = 2400
+    private val inset = 72
     private val density = 3f
+    private val tabs = Bounds(60, 2200, 1020, 2300)
 
     @Test
-    fun `la barra queda centrada en la pantalla aunque las pestañas no lo estén`() {
-        // Pestañas medidas un poco a la izquierda: la barra sigue simétrica.
-        val frame = NavPlacement.over(Bounds(60, 2200, 980, 2340), width, density)
+    fun `la barra ocupa de lado a lado`() {
+        val frame = NavPlacement.frame(tabs, width, height, inset, density)
 
-        assertThat(frame.x + frame.width / 2).isEqualTo(width / 2)
+        assertThat(frame.x).isEqualTo(0)
+        assertThat(frame.width).isEqualTo(width)
     }
 
     @Test
-    fun `es mas grande que las pestañas para que la barra real no asome`() {
-        val tabs = Bounds(60, 2200, 1020, 2340)
-        val frame = NavPlacement.over(tabs, width, density)
+    fun `deja libre abajo la zona del gesto de salir`() {
+        val frame = NavPlacement.frame(tabs, width, height, inset, density)
 
-        assertThat(frame.x).isLessThan(tabs.left)
-        assertThat(frame.x + frame.width).isGreaterThan(tabs.right)
+        assertThat(frame.y + frame.height).isEqualTo(height - inset)
+    }
+
+    @Test
+    fun `deja un minimo libre aunque el sistema no reserve nada`() {
+        val frame = NavPlacement.frame(tabs, width, height, 0, density)
+
+        assertThat(frame.y + frame.height).isEqualTo(height - (24 * density).toInt())
+    }
+
+    @Test
+    fun `empieza por encima de la barra real y la tapa entera`() {
+        val frame = NavPlacement.frame(tabs, width, height, inset, density)
+
         assertThat(frame.y).isLessThan(tabs.top)
-        assertThat(frame.y + frame.height).isGreaterThan(tabs.bottom)
+        assertThat(frame.y + frame.height).isAtLeast(tabs.bottom)
     }
 
     @Test
-    fun `no sale de la pantalla aunque las pestañas lleguen a los bordes`() {
-        val frame = NavPlacement.over(Bounds(0, 2200, width, 2340), width, density)
+    fun `si la pastilla real llega mas abajo, la barra baja para taparla`() {
+        val low = Bounds(60, 2300, 1020, 2390)
+        val frame = NavPlacement.frame(low, width, height, inset, density)
 
-        assertThat(frame.x).isAtLeast(0)
-        assertThat(frame.x + frame.width).isAtMost(width)
+        assertThat(frame.y + frame.height).isAtLeast(low.bottom)
+        assertThat(frame.y + frame.height).isAtMost(height)
     }
 
     @Test
-    fun `una barra muy baja de pestañas mantiene una altura minima`() {
-        val frame = NavPlacement.over(Bounds(60, 2300, 1020, 2310), width, density)
+    fun `siempre hay sitio para los iconos aunque las pestañas esten muy abajo`() {
+        val frame = NavPlacement.frame(Bounds(60, 2330, 1020, 2335), width, height, inset, density)
 
         assertThat(frame.height).isAtLeast((56 * density).toInt())
+    }
+
+    @Test
+    fun `sin medida de la barra real hay una barra de tamaño normal abajo`() {
+        val frame = NavPlacement.frame(null, width, height, inset, density)
+
+        assertThat(frame.y + frame.height).isEqualTo(height - inset)
+        assertThat(frame.height).isEqualTo((72 * density).toInt())
     }
 }

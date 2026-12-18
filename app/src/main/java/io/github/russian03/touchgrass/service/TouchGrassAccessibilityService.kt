@@ -45,6 +45,7 @@ import io.github.russian03.touchgrass.overlay.BlockOverlay
 import io.github.russian03.touchgrass.overlay.ExitShieldOverlay
 import io.github.russian03.touchgrass.overlay.NavBarActions
 import io.github.russian03.touchgrass.overlay.NavBarOverlay
+import io.github.russian03.touchgrass.overlay.NavTab
 import io.github.russian03.touchgrass.overlay.WaitOverlay
 import io.github.russian03.touchgrass.overlay.openTouchGrass
 import java.util.concurrent.Executors
@@ -205,7 +206,7 @@ class TouchGrassAccessibilityService : AccessibilityService() {
                         confirmation.reset()
                         heldRule = null
                         overlay.hideKeepingSilence()
-                        hideNav()
+                        hideNavNow()
                         exitShield.hide()
                     }
                     // Encendido sin pedir desbloqueo (p. ej. con retardo de bloqueo), o desbloqueado:
@@ -285,7 +286,7 @@ class TouchGrassAccessibilityService : AccessibilityService() {
         heldRule = null
         leftAt = SystemClock.elapsedRealtime()
         overlay.hide()
-        hideNav()
+        releaseNav()
         exitShield.hide()
         hideWait()
     }
@@ -351,7 +352,7 @@ class TouchGrassAccessibilityService : AccessibilityService() {
         if (::overlay.isInitialized) {
             unregisterReceiver(screenReceiver)
             overlay.release()
-            navBar.hide()
+            navBar.release()
             exitShield.hide()
             hideWait()
         }
@@ -400,13 +401,13 @@ class TouchGrassAccessibilityService : AccessibilityService() {
             confirmation.reset()
             heldRule = null
             if (overlay.isShowing) overlay.hideKeepingSilence()
-            hideNav()
+            hideNavNow()
             return
         }
         if (shadeOpen) {
             // Con el panel de notificaciones abierto no hay capa (ni se vuelve a poner por encima), pero el
             // vídeo de debajo sigue en silencio hasta que el panel se cierre.
-            hideNav()
+            hideNavNow()
             return
         }
         // Una lectura a la vez: si llega otra petición mientras se lee, se vuelve a leer al acabar.
@@ -455,10 +456,12 @@ class TouchGrassAccessibilityService : AccessibilityService() {
             Read.NoRoot -> {
                 // Con la barra puesta no puede quedarse congelada: se sigue mirando y, si la ventana no vuelve en
                 // un momento, se quita.
-                if (navBar.isShowing) {
-                    if (++nullRoots >= MAX_NULL_ROOTS) hideNav() else scheduleEvaluation(NAV_POLL_MS)
-                } else if (wait.isShowing) {
+                if (wait.isShowing) {
+                    // Durante el cambio de pestaña la ventana de Instagram falta un instante: la barra se queda y la
+                    // espera ya tiene su propio tope.
                     scheduleEvaluation(NAV_POLL_MS)
+                } else if (navBar.isShowing) {
+                    if (++nullRoots >= MAX_NULL_ROOTS) hideNavNow() else scheduleEvaluation(NAV_POLL_MS)
                 }
             }
             Read.VolumePanel -> {
@@ -471,7 +474,7 @@ class TouchGrassAccessibilityService : AccessibilityService() {
                 confirmation.reset()
                 heldRule = null
                 overlay.hide()
-                hideNav()
+                releaseNav()
                 redirectingSince = null
                 exitShield.hide()
                 hideWait()
@@ -483,6 +486,8 @@ class TouchGrassAccessibilityService : AccessibilityService() {
     private fun applyScreen(root: AccessibilityNodeInfo, packageName: String, snapshot: ScreenSnapshot) {
         val now = SystemClock.elapsedRealtime()
         BlockPolicy.track(engine, session, snapshot, now)
+        // La barra se deja preparada (invisible) para que, al hacer falta, salga al instante y sin tirones.
+        if (engine.redirects(packageName)) navBar.prepare(realNav)
 
         val decided =
             BlockPolicy.decide(
@@ -511,9 +516,9 @@ class TouchGrassAccessibilityService : AccessibilityService() {
         if (engine.redirects(packageName)) announceFree(remaining, now)
         if (engine.redirects(packageName) && unlockWatch.justExpired(packageName, remaining)) {
             Toast.makeText(this, R.string.time_over, Toast.LENGTH_LONG).show()
-            hideNav()
             redirectingSince = now
             syncWait()
+            hideNav()
             goFollowing()
             scheduleEvaluation(TRIP_STEP_MS)
             return
@@ -525,7 +530,15 @@ class TouchGrassAccessibilityService : AccessibilityService() {
         trip?.let { current ->
             val clickedAt = current.finalClickAt ?: return@let
             val stillOld = decision is BlockDecision.GoTo || decision is BlockDecision.NavBar && isFollowing(decision)
-            if (now - clickedAt > TRIP_ARRIVE_MAX_MS || now - clickedAt > TRIP_ARRIVE_MIN_MS && !stillOld) endTrip()
+            // Mensajes y perfil acaban al verse su barra; mientras carga (una pantalla de paso, sin reconocer) la espera
+            // y la barra se quedan. Crear y Buscar no tienen barra: basta con que ya no sea la pantalla de antes.
+            val arrived =
+                if (current.target == NavTab.Messages || current.target == NavTab.Profile) {
+                    decision is BlockDecision.NavBar && NavTab.of(decision.rule.navTab) == current.target
+                } else {
+                    !stillOld
+                }
+            if (now - clickedAt > TRIP_ARRIVE_MAX_MS || now - clickedAt > TRIP_ARRIVE_MIN_MS && arrived) endTrip()
         }
         updateRedirecting(decision, remaining, now)
         syncWait()
@@ -563,16 +576,17 @@ class TouchGrassAccessibilityService : AccessibilityService() {
                     decision.shields,
                     NavBarActions(
                         // Desde mensajes o perfil se pasa antes por Inicio, que es donde está el «+».
-                        onAdd = { startTrip(Trip(tab = if (navOnFollowing) null else HOME_TAB, last = ADD_ID)) },
-                        onMessages = { startTrip(Trip(tab = MESSAGES_TAB, last = null)) },
+                        onAdd = { startTrip(Trip(if (navOnFollowing) null else HOME_TAB, ADD_ID, NavTab.Add)) },
+                        onMessages = { startTrip(Trip(MESSAGES_TAB, null, NavTab.Messages)) },
                         onHome = { if (!navOnFollowing) startFollowing() },
-                        onSearch = { startTrip(Trip(tab = SEARCH_TAB, last = SEARCH_BAR_ID)) },
-                        onProfile = { startTrip(Trip(tab = PROFILE_TAB, last = null)) },
+                        onSearch = { startTrip(Trip(SEARCH_TAB, SEARCH_BAR_ID, NavTab.Search)) },
+                        onProfile = { startTrip(Trip(PROFILE_TAB, null, NavTab.Profile)) },
                         onTouchGrass = {
                             openTouchGrass(this)
                             hideNav()
                         },
                     ),
+                    tab = NavTab.of(decision.rule.navTab),
                     over = realNav,
                 )
             }
@@ -667,7 +681,7 @@ class TouchGrassAccessibilityService : AccessibilityService() {
         shadeOpen = isShadeVisible()
         if (shadeOpen) {
             // La barra se quita mientras el panel esté abierto (se dibujaría encima).
-            hideNav()
+            hideNavNow()
             handler.postDelayed(shadeRunnable, SHADE_POLL_MS)
         } else {
             scheduleEvaluation(0)
@@ -779,9 +793,10 @@ class TouchGrassAccessibilityService : AccessibilityService() {
 
     /** El botón de la casa de la barra de mensajes: a «Siguiendo» con la pantalla de espera puesta. */
     private fun startFollowing() {
-        hideNav()
         redirectingSince = SystemClock.elapsedRealtime()
+        // Primero se pone la espera y después se quita la barra: nunca hay un hueco entre las dos.
         syncWait()
+        hideNav()
         goFollowing()
         scheduleEvaluation(TRIP_STEP_MS)
     }
@@ -801,14 +816,20 @@ class TouchGrassAccessibilityService : AccessibilityService() {
         }
     }
 
-    /** Pone la pantalla de espera (blanca, con una ruedita) si hay un trayecto o una redirección en marcha; si no, la quita. */
+    /**
+     * Si hay un trayecto o una redirección en marcha, pone la pantalla de espera (blanca, con una ruedita) por encima
+     * de la barra propia, que se queda debajo, quieta y marcando el destino; si no, la quita.
+     */
     private fun syncWait() {
         if (trip != null || redirectingSince != null) {
             if (!wait.isShowing) {
                 handler.postDelayed(waitWatchdog, WAIT_MAX_MS)
             }
             // Con foco para tragarse el atrás, salvo al ir a escribir en Buscar (el teclado necesita el foco).
-            wait.show(blockBack = trip?.last != SEARCH_BAR_ID, over = realNav)
+            // La marca de la barra se desliza hacia donde se va: el botón del trayecto o, si no, «Siguiendo».
+            val destination = trip?.target ?: NavTab.Home
+            navBar.freeze(destination, realNav)
+            wait.show(blockBack = trip?.last != SEARCH_BAR_ID, height = navBar.top(realNav))
         } else if (wait.isShowing) {
             handler.removeCallbacks(waitWatchdog)
             hideWait()
@@ -823,10 +844,22 @@ class TouchGrassAccessibilityService : AccessibilityService() {
         scheduleEvaluation(0)
     }
 
-    /** Quita la barra de navegación propia. */
+    /** Quita la barra de navegación propia, salvo mientras se ve la pantalla de espera: ahí se queda quieta debajo. */
     private fun hideNav() {
         generation++
+        if (!wait.isShowing) navBar.hide()
+    }
+
+    /** Quita la barra aunque haya pantalla de espera (pantalla apagada, panel de notificaciones, otra app...). */
+    private fun hideNavNow() {
+        generation++
         navBar.hide()
+    }
+
+    /** Quita la ventana de la barra del todo: al salir de la app no debe quedar ninguna ventana puesta. */
+    private fun releaseNav() {
+        generation++
+        navBar.release()
     }
 
     /** Lleva a «Siguiendo» una pantalla no permitida, sin repetirse mientras ya está en marcha (ver [goFollowing]). */
@@ -857,7 +890,7 @@ class TouchGrassAccessibilityService : AccessibilityService() {
     }
 
     /** Un trayecto desde la barra propia: ir a [tab] (o solo atrás hasta Inicio) y, al llegar, pulsar [last]. */
-    private class Trip(val tab: String?, val last: String?) {
+    private class Trip(val tab: String?, val last: String?, val target: NavTab) {
         var startedAt = 0L
         var lastStepAt = Long.MIN_VALUE / 2
         var backed = false
@@ -877,6 +910,8 @@ class TouchGrassAccessibilityService : AccessibilityService() {
     private fun startTrip(newTrip: Trip) {
         newTrip.startedAt = SystemClock.elapsedRealtime()
         trip = newTrip
+        // Primero se pone la espera y después se quita la barra: nunca hay un hueco entre las dos.
+        syncWait()
         hideNav()
         scheduleEvaluation(0)
     }
@@ -1132,7 +1167,7 @@ class TouchGrassAccessibilityService : AccessibilityService() {
         const val TRIP_STEP_MS = 250L
         const val TRIP_POLL_MS = 100L
         const val TRIP_ARRIVE_MIN_MS = 120L
-        const val TRIP_ARRIVE_MAX_MS = 2_000L
+        const val TRIP_ARRIVE_MAX_MS = 3_000L
 
         /** Miradas esperando a Inicio antes de rendirse (cada [FEED_SWITCH_POLL_MS]). */
         const val HOME_WAITS = 30

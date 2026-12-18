@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import io.github.russian03.touchgrass.core.rules.RuleEngine
 import io.github.russian03.touchgrass.core.snapshot.ScreenSnapshot
 import io.github.russian03.touchgrass.core.snapshot.ViewNode
+import io.github.russian03.touchgrass.overlay.NavTab
 import java.io.File
 import org.junit.Test
 
@@ -120,6 +121,17 @@ class RuleFilesTest {
 
         assertThat(rule.shields).containsExactly("action_bar_button_back")
         assertThat(rule.silentBack).isFalse()
+    }
+
+    @Test
+    fun `cada barra propia marca su boton y solo ellas`() {
+        val instagram = RuleRepository.parse(File(rulesDir, "instagram.json").readText())
+
+        assertThat(instagram.rules.filter { it.navBar }.associate { it.id to it.navTab })
+            .containsExactly("following_nav", "home", "inbox_nav", "messages", "profile_nav", "profile")
+        // Todos los nombres de botón que usan las reglas existen en la barra.
+        instagram.rules.mapNotNull { it.navTab }.forEach { assertThat(NavTab.of(it)).isNotNull() }
+        assertThat(instagram.rules.filter { !it.navBar }.mapNotNull { it.navTab }).isEmpty()
     }
 
     @Test

@@ -9,43 +9,47 @@ import io.github.russian03.touchgrass.core.snapshot.Bounds
 internal class NavFrame(val x: Int, val y: Int, val width: Int, val height: Int)
 
 /**
- * Dónde se pone la barra propia, la misma para la barra y para los iconos que se ven sobre la pantalla de espera,
- * para que al pasar de una a otra no se muevan.
+ * Dónde se pone la barra propia: una barra normal, como la clásica de Instagram, de lado a lado. Termina un poco antes
+ * del borde de abajo, dejando libre la zona del gesto de salir de la app (o la de los botones del sistema), y tapa
+ * del todo la pastilla de la app: así la pantalla de espera solo tiene que cubrir lo que queda encima.
  */
 internal object NavPlacement {
-    private const val MARGIN_DP = 12
-    private const val HEIGHT_DP = 60
-    private const val BOTTOM_GAP_DP = 8
+    private const val OVER_TOP_DP = 10
+    private const val COVER_BELOW_DP = 4
+    private const val MIN_CONTENT_DP = 56
+
+    /** Sin medida todavía de la barra real: una barra de tamaño normal. */
+    private const val FALLBACK_CONTENT_DP = 72
+
+    /** Lo mínimo que se deja libre abajo, aunque el sistema no diga nada, para poder deslizar hacia fuera. */
+    private const val MIN_GAP_DP = 24
     private const val FALLBACK_INSET_DP = 24
-    private const val OVER_SIDE_DP = 10
-    private const val OVER_VERTICAL_DP = 16
-    private const val MIN_HEIGHT_DP = 56
-    private const val MIN_SIDE_DP = 4
 
     /**
-     * Encima de la barra real de la app, que cubre [over] (las pestañas medidas): siempre centrada en la pantalla y
-     * un poco más grande para que no asome.
+     * La barra, tapando la barra real de la app, que cubre [over] (las pestañas medidas): empieza un poco por encima
+     * de ella y acaba dejando libre abajo [bottomInset] (la zona del sistema), con un mínimo. Si la pastilla real
+     * llega más abajo, la barra baja lo justo para taparla. Sin medida ([over] `null`), una barra de tamaño normal.
      */
-    fun over(over: Bounds, screenWidth: Int, density: Float): NavFrame {
-        // La mitad de ancho es la mayor distancia de las pestañas al centro.
-        val center = screenWidth / 2
-        val half = (maxOf(center - over.left, over.right - center) + dp(OVER_SIDE_DP, density))
-            .coerceAtMost(center - dp(MIN_SIDE_DP, density))
-        val height = maxOf(over.height + dp(OVER_VERTICAL_DP, density), dp(MIN_HEIGHT_DP, density))
-        return NavFrame(center - half, (over.top + over.bottom) / 2 - height / 2, 2 * half, height)
+    fun frame(over: Bounds?, screenWidth: Int, screenHeight: Int, bottomInset: Int, density: Float): NavFrame {
+        val gap = maxOf(bottomInset, dp(MIN_GAP_DP, density))
+        val bottom = maxOf(screenHeight - gap, over?.let { it.bottom + dp(COVER_BELOW_DP, density) } ?: 0)
+            .coerceAtMost(screenHeight)
+        val top = over?.let { it.top - dp(OVER_TOP_DP, density) } ?: (bottom - dp(FALLBACK_CONTENT_DP, density))
+        // Nunca más baja que lo mínimo para que quepan los iconos.
+        val y = minOf(top, bottom - dp(MIN_CONTENT_DP, density))
+        return NavFrame(0, y, screenWidth, bottom - y)
     }
 
-    /** Sin medida todavía: abajo y centrada, con el tamaño de siempre. */
-    fun fallbackWidth(screenWidth: Int, density: Float): Int = screenWidth - 2 * dp(MARGIN_DP, density)
+    /** Alto de la pantalla entera, con las barras del sistema. */
+    fun screenHeight(windowManager: WindowManager, fallback: Int): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            windowManager.maximumWindowMetrics.bounds.height()
+        } else {
+            fallback
+        }
 
-    fun fallbackHeight(density: Float): Int = dp(HEIGHT_DP, density)
-
-    /** Hueco desde el borde de abajo de la pantalla hasta la barra: la barra del sistema más un margen. */
-    fun fallbackBottom(windowManager: WindowManager, density: Float): Int =
-        bottomInset(windowManager, density) + dp(BOTTOM_GAP_DP, density)
-
-    /** Alto de la barra de gestos o de botones del sistema, para que la pastilla quede encima. */
-    private fun bottomInset(windowManager: WindowManager, density: Float): Int =
+    /** Alto de la barra de gestos o de botones del sistema. */
+    fun bottomInset(windowManager: WindowManager, density: Float): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             windowManager.currentWindowMetrics.windowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
         } else {

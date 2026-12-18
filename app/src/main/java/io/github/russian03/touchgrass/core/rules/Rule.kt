@@ -37,7 +37,8 @@ data class Place(val id: String, val match: Match)
  * es la de «Siguiendo», y se le pone la barra de navegación propia; los [shields] son vistas (p. ej. la flecha de
  * volver) sobre las que se pone un escudo transparente que no deja tocarlas. [exits] son botones que sacan de la pantalla (la flecha de volver de la búsqueda, la cruz de crear): se les
  * pone encima un escudo que, al tocarlo, pone la pantalla de espera antes de que la app cambie y luego pulsa el botón.
- * [anchors] son las pestañas reales de la app, que se miden para poner la barra propia justo sobre la
+ * [navTab] es el botón de esa barra que corresponde a la pantalla (`home`, `messages` o `profile`): se marca
+ * y ya no se puede volver a pulsar. [anchors] son las pestañas reales de la app, que se miden para poner la barra propia justo sobre la
  * de la app. [onlyFrom], si no está vacía,
  * limita la regla a cuando el usuario viene de esos lugares.
  */
@@ -53,6 +54,7 @@ data class Rule(
     val silentBack: Boolean = false,
     val goTo: String? = null,
     val navBar: Boolean = false,
+    val navTab: String? = null,
     val shields: List<String> = emptyList(),
     val anchors: List<String> = emptyList(),
     val exits: List<String> = emptyList(),
