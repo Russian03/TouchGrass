@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -228,6 +229,12 @@ private fun SettingsContent(
                     color = protectionColor,
                     modifier = Modifier.staggerIn(order++, loaded),
                 )
+
+                // Solo desde Android 13: antes no hay forma de recibir el dedo antes que la app.
+                if (booleanResource(R.bool.swipe_guard_available)) {
+                    SectionTitle(stringResource(R.string.settings_swipe_section), Modifier.staggerIn(order++, loaded))
+                    SwipeGuardCard(Modifier.staggerIn(order++, loaded))
+                }
 
                 SectionTitle(stringResource(R.string.settings_privacy_section), Modifier.staggerIn(order++, loaded))
                 BeigeCard(Modifier.staggerIn(order++, loaded)) {

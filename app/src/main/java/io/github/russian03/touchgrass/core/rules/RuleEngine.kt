@@ -29,20 +29,29 @@ class RuleEngine(ruleSets: List<RuleSet>) {
         .groupBy({ it.viewId }, { it.text })
         .mapValues { (_, lists) -> lists.flatten().toSet() }
 
-    /** Posiciones que las reglas con `cover` piden leer en [packageName]; sin ellas no se leen posiciones. */
-    fun coverSpecs(packageName: String): List<CoverSpec> = rulesByPackage[packageName].orEmpty().mapNotNull { it.cover }
+    /** Vistas de [packageName] cuya posición se lee, para poner un escudo encima (solo ids y bordes, nunca contenido). */
+    fun shieldIds(packageName: String): Set<String> =
+        rulesByPackage[packageName].orEmpty().flatMap { it.shields + it.anchors + it.exits }.toSet()
+
+    /** Pestañas reales de [packageName] cuya posición se mide para colocar la barra propia. */
+    fun anchorIds(packageName: String): Set<String> =
+        rulesByPackage[packageName].orEmpty().flatMap { it.anchors }.toSet()
 
     /**
      * Ids de las pestañas que bloquean con pausa en [packageName]: las que una regla pide seleccionadas y sin
-     * texto (Reels en Instagram). Sirven para silenciar al instante cuando el usuario las toca, antes de que
-     * la pausa aparezca. No cuentan las reglas de atrás silencioso ni de capa.
+     * texto. Sirven para silenciar al instante cuando el usuario las toca, antes de que la pausa aparezca. No
+     * cuentan las reglas de atrás silencioso ni las que redirigen o ponen la barra.
      */
     fun pauseTabIds(packageName: String): Set<String> = rulesByPackage[packageName].orEmpty()
-        .filter { !it.silentBack && it.cover == null }
+        .filter { !it.silentBack && it.goTo == null && !it.navBar && it.exits.isEmpty() }
         .flatMap { it.match.allOf }
         .filter { it.selected == true && it.text.isEmpty() }
         .map { it.viewId }
         .toSet()
+
+    /** Si alguna regla de [packageName] redirige o pone la barra: sus cambios de pantalla se miran al momento. */
+    fun redirects(packageName: String): Boolean =
+        rulesByPackage[packageName].orEmpty().any { it.goTo != null || it.navBar || it.exits.isNotEmpty() }
 
     /** Primer lugar que se reconoce en [snapshot], o `null` si no es ninguno. */
     fun place(snapshot: ScreenSnapshot): String? =
@@ -55,6 +64,7 @@ class RuleEngine(ruleSets: List<RuleSet>) {
     fun evaluate(snapshot: ScreenSnapshot, origin: String? = null, scrolled: Boolean = false): Rule? =
         rulesByPackage[snapshot.packageName].orEmpty().firstOrNull { rule ->
             snapshot.satisfies(rule.match) &&
+                (rule.onlyFrom.isEmpty() || origin in rule.onlyFrom) &&
                 rule.allowFrom.none { it.place == origin && !(it.untilScroll && scrolled) }
         }
 
@@ -72,5 +82,5 @@ class RuleEngine(ruleSets: List<RuleSet>) {
         match.allOf.all { satisfies(it) } && match.noneOf.none { satisfies(it) }
 
     private fun ScreenSnapshot.satisfies(condition: Condition): Boolean =
-        has(condition.viewId, condition.selected, condition.text)
+        has(condition.viewId, condition.selected, condition.text, condition.focused)
 }

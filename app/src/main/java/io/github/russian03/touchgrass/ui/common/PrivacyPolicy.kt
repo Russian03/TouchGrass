@@ -25,6 +25,7 @@ import io.github.russian03.touchgrass.ui.theme.TouchGrassTheme
 private val Sections =
     listOf(
         R.string.privacy_service_title to R.string.privacy_service_body,
+        R.string.privacy_swipe_title to R.string.privacy_swipe_body,
         R.string.privacy_data_title to R.string.privacy_data_body,
         R.string.privacy_share_title to R.string.privacy_share_body,
         R.string.privacy_delete_title to R.string.privacy_delete_body,

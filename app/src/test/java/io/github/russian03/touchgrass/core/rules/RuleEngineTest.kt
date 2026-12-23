@@ -179,18 +179,36 @@ class RuleEngineTest {
     }
 
     @Test
-    fun `coverSpecs devuelve los ids de las reglas con cover`() {
-        val spec = CoverSpec(header = "header", nav = "nav", list = "list")
-        val covered = reelsTab.copy(id = "covered", cover = spec)
-        val withCover = RuleEngine(listOf(RuleSet(1, IG, listOf(reelsTab, covered))))
+    fun `shieldIds devuelve las vistas que las reglas quieren tapar`() {
+        val nav = reelsTab.copy(id = "nav", navBar = true, shields = listOf("back_button"))
+        val withNav = RuleEngine(listOf(RuleSet(1, IG, listOf(reelsTab, nav))))
 
-        assertThat(withCover.coverSpecs(IG)).containsExactly(spec)
+        assertThat(withNav.shieldIds(IG)).containsExactly("back_button")
+        assertThat(engine.shieldIds(IG)).isEmpty()
+        assertThat(engine.shieldIds("otra.app")).isEmpty()
     }
 
     @Test
-    fun `una app sin reglas con cover no lee posiciones`() {
-        assertThat(engine.coverSpecs(IG)).isEmpty()
-        assertThat(engine.coverSpecs("otra.app")).isEmpty()
+    fun `redirects dice si alguna regla redirige o pone la barra`() {
+        val goTo = reelsTab.copy(id = "go", goTo = "following")
+        val nav = reelsTab.copy(id = "nav", navBar = true)
+
+        assertThat(engine.redirects(IG)).isFalse()
+        assertThat(RuleEngine(listOf(RuleSet(1, IG, listOf(goTo)))).redirects(IG)).isTrue()
+        assertThat(RuleEngine(listOf(RuleSet(1, IG, listOf(nav)))).redirects(IG)).isTrue()
+        assertThat(engine.redirects("otra.app")).isFalse()
+    }
+
+    @Test
+    fun `una regla con onlyFrom solo cuenta viniendo de esos lugares`() {
+        val only = reelsTab.copy(id = "only", onlyFrom = listOf("explore"))
+        val limited = RuleEngine(listOf(RuleSet(1, IG, listOf(only))))
+
+        assertThat(
+            limited.evaluate(snapshot(ViewNode("clips_tab", selected = true)), origin = "explore"),
+        ).isEqualTo(only)
+        assertThat(limited.evaluate(snapshot(ViewNode("clips_tab", selected = true)), origin = "chat")).isNull()
+        assertThat(limited.evaluate(snapshot(ViewNode("clips_tab", selected = true)), origin = null)).isNull()
     }
 
     @Test
@@ -200,7 +218,7 @@ class RuleEngineTest {
     }
 
     @Test
-    fun `pauseTabIds ignora el atras silencioso, la capa y las pestañas por texto`() {
+    fun `pauseTabIds ignora el atras silencioso, las redirecciones y las pestañas por texto`() {
         val silent = reelsTab.copy(
             id = "s",
             match = Match(allOf = listOf(Condition("a_tab", selected = true))),
@@ -210,7 +228,7 @@ class RuleEngineTest {
             reelsTab.copy(
                 id = "c",
                 match = Match(allOf = listOf(Condition("b_tab", selected = true))),
-                cover = CoverSpec(header = "h", nav = "n"),
+                goTo = "following",
             )
         val byText = reelsTab.copy(
             id = "t",

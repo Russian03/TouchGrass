@@ -31,18 +31,26 @@ sealed interface BlockDecision {
     data class SilentBack(val rule: Rule, val confirmationKey: String) : BlockDecision
 
     /**
-     * [rule] (con `cover`) casa y hay zona que cubrir: una capa sobre [zone] y, para que el feed no se pueda
-     * mover por los lados de la barra de navegación, otras sobre [edges] y, sobre la cabecera sin tapar sus botones, un escudo transparente ([shields]) y, si la barra es una pastilla, un [frame] liso que la rodea (las [edges] solo tragan toques), sin pausa, sin confirmar
-     * ni esperar al enfriamiento, y sin contar nada en las estadísticas.
+     * [rule] (con `goTo`) casa: la pantalla no está permitida y se lleva al usuario a otro sitio ([GoTo.target]),
+     * sin pausa, sin confirmar ni esperar al enfriamiento, y sin contar nada en las estadísticas.
      */
-    data class Cover(
-        val rule: Rule,
-        val zone: Bounds,
-        val edges: List<Bounds> = emptyList(),
-        val shields: List<Bounds> = emptyList(),
-        val frame: NavFrame? = null,
-    ) : BlockDecision
+    data class GoTo(val rule: Rule, val target: String) : BlockDecision
+
+    /**
+     * [rule] (con `navBar`) casa: es la pantalla de «Siguiendo», donde va la barra de navegación propia. [shields]
+     * son los bordes de las vistas que no se deben poder tocar (p. ej. la flecha de volver).
+     */
+    data class NavBar(val rule: Rule, val shields: List<Bounds> = emptyList()) : BlockDecision
+
+    /**
+     * [rule] (con `exits`) casa: pantalla libre cuyos botones de salida ([zones]) llevan un escudo que adelanta la
+     * pantalla de espera al tocarlos.
+     */
+    data class Exits(val rule: Rule, val zones: List<ExitZone>) : BlockDecision
 }
+
+/** Un botón de salida: su identificador (para pulsarlo después) y su borde (para taparlo). */
+data class ExitZone(val viewId: String, val bounds: Bounds)
 
 /** Cuándo se pone la pantalla de bloqueo sobre lo que se ve de una app vigilada. */
 object BlockPolicy {
@@ -86,22 +94,16 @@ object BlockPolicy {
                 ?: return BlockDecision.Free()
         // Con un desbloqueo en marcha se sigue la navegación, pero no se bloquea nada.
         unlockRemainingMs(budget, snapshot.packageName, time)?.let { return BlockDecision.Free(it) }
-        // Con cover no hay pausa: solo la capa sobre la zona (sin zona fiable = libre).
-        rule.cover?.let {
-            val zone = CoverZone.of(snapshot)
-            return if (zone ==
-                null
-            ) {
-                BlockDecision.Free()
-            } else {
-                BlockDecision.Cover(
-                    rule,
-                    zone,
-                    CoverZone.edges(snapshot),
-                    CoverZone.shields(snapshot),
-                    CoverZone.frame(snapshot),
-                )
-            }
+        // Pantalla no permitida o pantalla con barra propia: sin pausa ni confirmación.
+        rule.goTo?.let { return BlockDecision.GoTo(rule, it) }
+        if (rule.navBar) return BlockDecision.NavBar(rule, rule.shields.mapNotNull { snapshot.boxes[it] })
+        if (rule.exits.isNotEmpty()) {
+            return BlockDecision.Exits(
+                rule,
+                rule.exits.mapNotNull { id ->
+                    snapshot.boxes[id]?.let { ExitZone(id, it) }
+                },
+            )
         }
         val key = "${snapshot.packageName}/${rule.id}"
         // El atrás silencioso no pone pausa: solo espera si se acaba de salir.
@@ -126,7 +128,7 @@ object BlockPolicy {
     ): Boolean = held != null && engine.evaluate(snapshot, origin, scrolled) == null && engine.covers(snapshot, held)
 
     /** Lo que le queda al desbloqueo de [packageName] en [budget], o `null` si no tiene uno en marcha. */
-    private fun unlockRemainingMs(budget: BudgetState?, packageName: String, time: TimeSource): Long? {
+    fun unlockRemainingMs(budget: BudgetState?, packageName: String, time: TimeSource): Long? {
         val state = budget ?: return null
         val now = time.now()
         val unlock = BudgetPolicy.activeUnlock(state, now)?.takeIf { it.packageName == packageName } ?: return null

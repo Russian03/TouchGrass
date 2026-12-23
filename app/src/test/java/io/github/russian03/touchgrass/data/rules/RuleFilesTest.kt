@@ -1,10 +1,10 @@
 package io.github.russian03.touchgrass.data.rules
 
 import com.google.common.truth.Truth.assertThat
-import io.github.russian03.touchgrass.core.rules.PillSpec
 import io.github.russian03.touchgrass.core.rules.RuleEngine
 import io.github.russian03.touchgrass.core.snapshot.ScreenSnapshot
 import io.github.russian03.touchgrass.core.snapshot.ViewNode
+import io.github.russian03.touchgrass.overlay.NavTab
 import java.io.File
 import org.junit.Test
 
@@ -32,8 +32,8 @@ class RuleFilesTest {
 
     @Test
     fun `la hoja que tapa una zona no bloquea por si sola`() {
-        // Capturas de zonas libres (Instagram 454, TikTok 47.7.3): ninguna hoja `coveredBy` casa sin la regla.
-        val engines = listOf("instagram", "tiktok").map { RuleRepository.parse(File(rulesDir, "$it.json").readText()) }
+        // Capturas de zonas libres (TikTok 47.7.3): ninguna hoja `coveredBy` casa sin la regla.
+        val engines = listOf("tiktok").map { RuleRepository.parse(File(rulesDir, "$it.json").readText()) }
         engines.forEach { set ->
             val engine = RuleEngine(listOf(set))
             val covering = set.rules.mapNotNull { it.coveredBy }
@@ -46,14 +46,14 @@ class RuleFilesTest {
     }
 
     @Test
-    fun `instagram bloquea la pestaña y el visor de Reels`() {
+    fun `instagram lleva a Siguiendo y le pone la barra`() {
         val set = RuleRepository.parse(File(rulesDir, "instagram.json").readText())
         assertThat(set.packageName).isEqualTo("com.instagram.android")
         assertThat(
             set.rules.map {
                 it.id
             },
-        ).containsAtLeast("reels_tab", "reels_viewer", "explore_peek", "feed_cover")
+        ).containsAtLeast("following_nav", "reels_tab", "explore_grid", "home_feed", "reels_viewer", "explore_peek")
     }
 
     @Test
@@ -64,11 +64,11 @@ class RuleFilesTest {
     }
 
     @Test
-    fun `solo la vista previa y el menu de Buscar hacen atras silencioso`() {
+    fun `solo lo abierto desde Buscar hace atras silencioso`() {
         val instagram = RuleRepository.parse(File(rulesDir, "instagram.json").readText())
         val tiktok = RuleRepository.parse(File(rulesDir, "tiktok.json").readText())
         val silent = instagram.rules.filter { it.silentBack }.map { it.id }
-        assertThat(silent).containsExactly("explore_peek", "explore_menu")
+        assertThat(silent).containsExactly("reels_viewer", "explore_blank", "explore_peek", "explore_menu")
         assertThat(tiktok.rules.filter { it.silentBack }).isEmpty()
     }
 
@@ -81,38 +81,76 @@ class RuleFilesTest {
     }
 
     @Test
-    fun `una regla sin cover no tapa nada`() {
+    fun `una regla sin goTo ni navBar no redirige ni pone la barra`() {
         val json =
             """{"version":1,"packageName":"p","rules":[{"id":"r","description":"d",""" +
                 """"match":{"allOf":[{"viewId":"v"}]},"action":{"type":"back"}}]}"""
-        assertThat(RuleRepository.parse(json).rules.single().cover).isNull()
+        val rule = RuleRepository.parse(json).rules.single()
+
+        assertThat(rule.goTo).isNull()
+        assertThat(rule.navBar).isFalse()
+        assertThat(rule.shields).isEmpty()
+        assertThat(rule.onlyFrom).isEmpty()
     }
 
     @Test
-    fun `solo feed_cover tapa la pantalla`() {
+    fun `solo Instagram redirige y solo Siguiendo lleva la barra`() {
         val instagram = RuleRepository.parse(File(rulesDir, "instagram.json").readText())
         val tiktok = RuleRepository.parse(File(rulesDir, "tiktok.json").readText())
-        assertThat(instagram.rules.filter { it.cover != null }.map { it.id }).containsExactly("feed_cover")
-        assertThat(tiktok.rules.filter { it.cover != null }).isEmpty()
+
+        assertThat(instagram.rules.filter { it.goTo != null }.map { it.id })
+            .containsExactly("reels_tab", "explore_grid", "explore_grid_early", "home_feed")
+        assertThat(instagram.rules.filter { it.navBar }.map { it.id })
+            .containsExactly("following_nav", "inbox_nav", "profile_nav")
+        assertThat(tiktok.rules.filter { it.goTo != null || it.navBar }).isEmpty()
     }
 
     @Test
-    fun `feed_cover mide la barra de navegacion como una pastilla de 8 por 4 dp`() {
-        val rule = RuleRepository.parse(File(rulesDir, "instagram.json").readText()).rules.single {
-            it.id ==
-                "feed_cover"
-        }
-        assertThat(rule.cover?.pill).isEqualTo(PillSpec(horizontalDp = 8, verticalDp = 4))
+    fun `todas las redirecciones llevan a Siguiendo`() {
+        val instagram = RuleRepository.parse(File(rulesDir, "instagram.json").readText())
+
+        assertThat(instagram.rules.mapNotNull { it.goTo }.toSet()).containsExactly("following")
     }
 
     @Test
-    fun `feed_cover no usa su salida`() {
+    fun `la barra de Siguiendo tapa la flecha de volver`() {
         val rule = RuleRepository.parse(File(rulesDir, "instagram.json").readText()).rules.single {
             it.id ==
-                "feed_cover"
+                "following_nav"
         }
-        assertThat(rule.cover).isNotNull()
+
+        assertThat(rule.shields).containsExactly("action_bar_button_back")
         assertThat(rule.silentBack).isFalse()
-        assertThat(rule.coveredBy).isNull()
+    }
+
+    @Test
+    fun `cada barra propia marca su boton y solo ellas`() {
+        val instagram = RuleRepository.parse(File(rulesDir, "instagram.json").readText())
+
+        assertThat(instagram.rules.filter { it.navBar }.associate { it.id to it.navTab })
+            .containsExactly("following_nav", "home", "inbox_nav", "messages", "profile_nav", "profile")
+        // Todos los nombres de botón que usan las reglas existen en la barra.
+        instagram.rules.mapNotNull { it.navTab }.forEach { assertThat(NavTab.of(it)).isNotNull() }
+        assertThat(instagram.rules.filter { !it.navBar }.mapNotNull { it.navTab }).isEmpty()
+    }
+
+    @Test
+    fun `las tres barras propias miden las pestañas reales`() {
+        val instagram = RuleRepository.parse(File(rulesDir, "instagram.json").readText())
+
+        instagram.rules.filter { it.navBar }.forEach {
+            assertThat(it.anchors).containsExactly("feed_tab", "profile_tab")
+        }
+        assertThat(RuleEngine(listOf(instagram)).anchorIds("com.instagram.android"))
+            .containsExactly("feed_tab", "profile_tab")
+    }
+
+    @Test
+    fun `instagram ya no tiene pausas ni zonas con coveredBy`() {
+        val instagram = RuleRepository.parse(File(rulesDir, "instagram.json").readText())
+        val pausing = instagram.rules.filter { !it.silentBack && it.goTo == null && !it.navBar && it.exits.isEmpty() }
+
+        assertThat(pausing).isEmpty()
+        assertThat(instagram.rules.mapNotNull { it.coveredBy }).isEmpty()
     }
 }
