@@ -32,13 +32,15 @@ import android.widget.Toast
 import androidx.annotation.RequiresApi
 import io.github.russian03.touchgrass.R
 import io.github.russian03.touchgrass.core.snapshot.ScreenSnapshot
+import io.github.russian03.touchgrass.overlay.NavPlacement
 import io.github.russian03.touchgrass.service.SnapshotBuilder
 import java.util.concurrent.Executors
 
 /**
- * «Sin deslizar»: servicio opcional que, con una pantalla principal de Instagram delante, recibe el dedo
- * antes que la app. Los deslizamientos verticales y las pulsaciones largas se entregan tal cual, los
- * horizontales se tragan y los toques se repiten. No guarda ni envía nada.
+ * «Sin deslizar»: servicio opcional que, con Instagram delante, recibe el dedo antes que la app. Los
+ * deslizamientos verticales y las pulsaciones largas se entregan tal cual, los horizontales se tragan y los toques se
+ * repiten. Eso vale en las pantallas principales; en el resto solo se miran los bordes, para que el gesto de atrás
+ * (deslizar desde un lateral) no funcione en ninguna pantalla. No guarda ni envía nada.
  *
  * Usa el modo de exploración táctil, así que un fallo aquí podría dejar la pantalla sin responder. Salidas:
  * pulsar bajar volumen tres veces lo apaga y cualquier error también. Con un lector de pantalla activado no
@@ -62,6 +64,8 @@ class SwipeGuardService : AccessibilityService() {
     private var downAt = 0L
     private var replaying = false
     private var exploring = false
+    private var mainScreen = false
+    private var searching = false
     private var keyboardTop: Int? = null
     private var tabsBottom: Int? = null
     private var refreshPending = false
@@ -205,13 +209,18 @@ class SwipeGuardService : AccessibilityService() {
         return Reading(seen, instagram?.let(::tabsBottomOf), keyboard)
     }
 
-    /** Enciende el modo táctil solo en las pantallas donde deslizar de lado cambia de pestaña. */
+    /**
+     * Enciende el modo táctil con cualquier pantalla de Instagram delante: en las principales se traga todo deslizamiento
+     * lateral y en el resto solo los que salen de los bordes (el gesto de atrás).
+     */
     private fun apply(read: Reading) {
         val seen = read.seen
         keyboardTop = read.keyboardTop
         tabsBottom = read.tabsBottom
+        mainScreen = seen != null && isMainScreen(seen)
+        searching = seen != null && isSearchScreen(seen)
         val free = SystemClock.elapsedRealtime() < freeUntil
-        setExploring(!free && seen != null && isMainScreen(seen))
+        setExploring(!free && seen != null)
     }
 
     /** Dónde acaban las pestañas de Instagram: por debajo, en la barra de gestos, tampoco se traga nada. */
@@ -262,14 +271,29 @@ class SwipeGuardService : AccessibilityService() {
         handler.removeCallbacks(holdRunnable)
         sorter = null
         downAt = SystemClock.uptimeMillis()
+        val zones = passZones()
         // El toque repetido puede volver por aquí: se entrega y no se vuelve a repetir nunca.
-        if (replaying || passZones().contains(x, y)) {
+        if (replaying || zones.contains(x, y)) {
+            delegate()
+            return
+        }
+        // Fuera de las pantallas principales solo importan los bordes (un deslizamiento desde ahí es el gesto de
+        // atrás) y, en la búsqueda, las pulsaciones largas.
+        val edge = zones.inSide(x)
+        if (!mainScreen && !edge && !searching) {
             delegate()
             return
         }
         startX = x
         startY = y
-        sorter = GestureSorter(x, y, ViewConfiguration.get(this).scaledTouchSlop.toFloat())
+        sorter =
+            GestureSorter(
+                x,
+                y,
+                ViewConfiguration.get(this).scaledTouchSlop.toFloat(),
+                blockSideways = mainScreen || edge,
+                blockHold = searching,
+            )
         handler.postDelayed(holdRunnable, HOLD_MS)
     }
 
@@ -311,7 +335,7 @@ class SwipeGuardService : AccessibilityService() {
         return PassZones(
             width = bounds.width(),
             height = bounds.height(),
-            // Con botones de navegación no hay gesto de atrás: los bordes se miran como el resto.
+            // Con botones de navegación no hay gesto de atrás: no hay borde que vigilar.
             sidePx = backGesturePx(),
             topPx = (TOP_DP * density).toInt(),
             bottomPx = tabsBottom?.let { bounds.height() - it } ?: (BOTTOM_DP * density).toInt(),
@@ -319,10 +343,25 @@ class SwipeGuardService : AccessibilityService() {
         )
     }
 
+    /**
+     * Lo ancho que es el borde donde empieza el gesto de atrás. Algunos móviles no dan esa medida a un servicio de
+     * accesibilidad (llega 0): con navegación por gestos se usa una medida fija, algo mayor que la normal.
+     */
     private fun backGesturePx(): Int {
-        val insets = getSystemService(WindowManager::class.java).maximumWindowMetrics.windowInsets
-        val gestures = insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemGestures())
-        return maxOf(gestures.left, gestures.right)
+        val manager = getSystemService(WindowManager::class.java)
+        val gestures = manager.maximumWindowMetrics.windowInsets
+            .getInsetsIgnoringVisibility(WindowInsets.Type.systemGestures())
+        val fixed =
+            if (NavPlacement.gestureNavigation(
+                    this,
+                    manager,
+                )
+            ) {
+                (EDGE_DP * resources.displayMetrics.density).toInt()
+            } else {
+                0
+            }
+        return maxOf(gestures.left, gestures.right, fixed)
     }
 
     /** Ante cualquier error se apaga el servicio: es preferible a dejar la pantalla sin responder. */
@@ -358,6 +397,7 @@ class SwipeGuardService : AccessibilityService() {
         const val PRESSES_TO_STOP = 3
         const val PRESS_WINDOW_MS = 2_000L
         const val TOP_DP = 40
+        const val EDGE_DP = 36
         const val BOTTOM_DP = 16
     }
 }

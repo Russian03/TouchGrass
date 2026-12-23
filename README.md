@@ -36,12 +36,16 @@ yourself. When they run out, the pause comes back.
   limits: you are taken to *Following*, behind a white screen with a spinner.
 - **Instagram only from *Following*.** TouchGrass draws its own navigation bar on top of
   Instagram's, with create, home, messages, search, profile and a TouchGrass button to ask for
-  time. Messages, your profile, create and the search bar work normally. A reel opened from
-  Search sends you back to the search bar. Reels you open from *Following* or a profile play
-  freely. The bar only shows on the main screens, not inside a post, a chat or a profile.
+  time. The bar marks the screen you are on (that button cannot be pressed again) and the
+  back arrow in *Following* does nothing. Messages, your profile, create and the search bar
+  work normally; leaving search takes you to *Following*. A reel opened from Search sends
+  you back to the search bar. Reels you open from *Following* or a profile play freely. The
+  bar only shows on the main screens, not inside a post, a chat or a profile. Before touching
+  an Instagram button, TouchGrass puts the white screen up, so the change is never seen.
 - **No sideways swiping (optional, Android 13+).** A second accessibility service, off by
-  default and with its own consent, stops swipes between tabs on Instagram's main screens. It
-  never reads text. It does nothing while you are using requested time.
+  default and with its own consent, stops swipes between tabs on Instagram's main screens
+  and the edge back gesture on all of them, and long presses in Search (a video's preview).
+  It never reads text. It does nothing while you are using requested time.
 - **Daily budget.** Choose how many minutes per day you can unlock (up to 4 h). The day resets
   at 8:00. Lowering the limit applies at once. Raising it only applies from the next month.
 - **Ask for time, with a reason.** Pick the app, the minutes and why (bathroom, food, bus,
@@ -170,8 +174,8 @@ TouchGrass key. Don't install it: download only from this repo's Releases.
   screen.
 - It remembers, on your phone, where Instagram's tab bar is (four numbers), to place its own
   bar right the first time.
-- The optional *Sin deslizar* service gets your touches while Instagram's main screens are in
-  front, only to swallow sideways swipes. It reads no text and stores nothing.
+- The optional *Sin deslizar* service gets your touches while Instagram is in front,
+  only to swallow sideways swipes and the back gesture. It reads no text and stores nothing.
 - Your name, limit, unlocks (with their reason) and stats are stored only on your phone and
   excluded from cloud backups.
 

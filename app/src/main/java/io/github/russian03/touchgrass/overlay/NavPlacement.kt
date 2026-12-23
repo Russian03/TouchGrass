@@ -1,6 +1,8 @@
 package io.github.russian03.touchgrass.overlay
 
+import android.content.Context
 import android.os.Build
+import android.provider.Settings
 import android.view.WindowInsets
 import android.view.WindowManager
 import io.github.russian03.touchgrass.core.snapshot.Bounds
@@ -25,6 +27,9 @@ internal object NavPlacement {
     private const val MIN_GAP_DP = 24
     private const val FALLBACK_INSET_DP = 24
 
+    /** Valor de `navigation_mode` cuando el sistema usa gestos (0 son tres botones y 1 dos botones). */
+    private const val GESTURE_MODE = 2
+
     /**
      * La barra, tapando la barra real de la app, que cubre [over] (las pestañas medidas): empieza un poco por encima
      * de ella y acaba dejando libre abajo [bottomInset] (la zona del sistema), con un mínimo. Si la pastilla real
@@ -38,6 +43,24 @@ internal object NavPlacement {
         // Nunca más baja que lo mínimo para que quepan los iconos.
         val y = minOf(top, bottom - dp(MIN_CONTENT_DP, density))
         return NavFrame(0, y, screenWidth, bottom - y)
+    }
+
+    /** La franja que la barra deja libre abajo, hasta el borde de la pantalla (puede tener alto 0). */
+    fun gap(frame: NavFrame, screenHeight: Int): NavFrame {
+        val top = frame.y + frame.height
+        return NavFrame(frame.x, top, frame.width, (screenHeight - top).coerceAtLeast(0))
+    }
+
+    /**
+     * Si el sistema usa navegación por gestos (con botones la franja de abajo es la barra del sistema). Se lee del
+     * ajuste del sistema; si no se puede, se mira si hay zonas de gesto en los laterales.
+     */
+    fun gestureNavigation(context: Context, windowManager: WindowManager): Boolean {
+        val mode = Settings.Secure.getInt(context.contentResolver, "navigation_mode", -1)
+        if (mode >= 0) return mode == GESTURE_MODE
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            windowManager.maximumWindowMetrics.windowInsets
+                .getInsetsIgnoringVisibility(WindowInsets.Type.systemGestures()).let { it.left > 0 || it.right > 0 }
     }
 
     /** Alto de la pantalla entera, con las barras del sistema. */

@@ -27,6 +27,14 @@ private val CREATE =
     )
 
 /**
+ * Si es la búsqueda (la cuadrícula o la barra con resultados): mantener pulsado un vídeo ahí abre una vista previa,
+ * así que no se entregan las pulsaciones largas.
+ */
+internal fun isSearchScreen(screen: ScreenSnapshot): Boolean = screen.has("action_bar_search_edit_text") ||
+    screen.has("search_tab", selected = true) &&
+    screen.has("grid_card_layout_container")
+
+/**
  * Si lo que se ve es la portada de una de las cinco pestañas (Inicio, Reels, Mensajes, Buscar o Perfil), que es
  * donde un deslizamiento lateral cambia de pestaña. Dentro de un post, un chat o un perfil ajeno no lo es.
  */

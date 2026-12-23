@@ -50,6 +50,21 @@ class GestureSorterTest {
     }
 
     @Test
+    fun `holding is swallowed when long presses are blocked`() {
+        val search = GestureSorter(startX = 500f, startY = 1000f, slopPx = 20f, blockHold = true)
+
+        assertThat(search.hold()).isEqualTo(Verdict.BLOCK)
+        assertThat(search.up()).isEqualTo(Verdict.BLOCK)
+    }
+
+    @Test
+    fun `sideways swipes pass when they are not blocked`() {
+        val search = GestureSorter(startX = 500f, startY = 1000f, slopPx = 20f, blockSideways = false)
+
+        assertThat(search.move(440f, 1005f)).isEqualTo(Verdict.PASS)
+    }
+
+    @Test
     fun `holding after a blocked swipe does not release it`() {
         sorter.move(440f, 1000f)
 
@@ -57,12 +72,41 @@ class GestureSorterTest {
     }
 
     @Test
-    fun `touches from the screen edges are left to the system`() {
-        assertThat(zones.contains(10f, 900f)).isTrue()
-        assertThat(zones.contains(990f, 900f)).isTrue()
+    fun `touches from the top and bottom edges are left to the system`() {
         assertThat(zones.contains(500f, 50f)).isTrue()
         assertThat(zones.contains(500f, 1950f)).isTrue()
         assertThat(zones.contains(500f, 900f)).isFalse()
+    }
+
+    @Test
+    fun `the sides are always looked at so the back swipe can be swallowed`() {
+        assertThat(zones.contains(10f, 900f)).isFalse()
+        assertThat(zones.contains(990f, 900f)).isFalse()
+        assertThat(zones.inSide(10f)).isTrue()
+        assertThat(zones.inSide(990f)).isTrue()
+        assertThat(zones.inSide(500f)).isFalse()
+    }
+
+    @Test
+    fun `a swipe that starts at a side and goes inwards is blocked`() {
+        val fromEdge = GestureSorter(startX = 10f, startY = 900f, slopPx = 20f)
+
+        assertThat(fromEdge.move(70f, 905f)).isEqualTo(Verdict.BLOCK)
+    }
+
+    @Test
+    fun `a swipe that goes up along a side goes through`() {
+        val fromEdge = GestureSorter(startX = 10f, startY = 900f, slopPx = 20f)
+
+        assertThat(fromEdge.move(14f, 800f)).isEqualTo(Verdict.PASS)
+    }
+
+    @Test
+    fun `without a back gesture there is no side to look at`() {
+        val buttons = zones.copy(sidePx = 0)
+
+        assertThat(buttons.inSide(0f)).isFalse()
+        assertThat(buttons.inSide(999f)).isFalse()
     }
 
     @Test
@@ -71,5 +115,13 @@ class GestureSorterTest {
 
         assertThat(typing.contains(500f, 1300f)).isTrue()
         assertThat(typing.contains(500f, 1100f)).isFalse()
+    }
+
+    @Test
+    fun `the sides over the keyboard are still looked at`() {
+        val typing = zones.copy(keyboardTop = 1200)
+
+        assertThat(typing.contains(10f, 1300f)).isFalse()
+        assertThat(typing.contains(990f, 1300f)).isFalse()
     }
 }

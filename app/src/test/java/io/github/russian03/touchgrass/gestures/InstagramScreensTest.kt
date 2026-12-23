@@ -19,6 +19,18 @@ class InstagramScreensTest {
     private val myProfile = screen("profile_viewpager", selected = "profile_tab")
 
     @Test
+    fun `la busqueda se reconoce en la cuadricula y con la barra de busqueda`() {
+        assertThat(isSearchScreen(explore)).isTrue()
+        assertThat(isSearchScreen(screen("action_bar_search_edit_text", "action_bar_button_back"))).isTrue()
+    }
+
+    @Test
+    fun `Inicio y Reels no son la busqueda`() {
+        assertThat(isSearchScreen(home)).isFalse()
+        assertThat(isSearchScreen(reels)).isFalse()
+    }
+
+    @Test
     fun `las cinco portadas bloquean el deslizamiento`() {
         listOf(home, reels, inbox, explore, myProfile).forEach { assertThat(isMainScreen(it)).isTrue() }
     }

@@ -10,6 +10,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ProgressBar
@@ -34,8 +35,14 @@ internal class WaitOverlay(private val service: AccessibilityService) {
     private var backCallback: Any? = null
     private val handler = Handler(Looper.getMainLooper())
     private var regrab: Runnable? = null
+    private var drawn = false
+    private val waiting = mutableListOf<() -> Unit>()
+    private val markDrawn = Runnable { becomeDrawn() }
 
     val isShowing: Boolean get() = view != null
+
+    /** Si la pantalla de espera ya se ha dibujado (o no hay ninguna puesta): se puede tocar lo de debajo. */
+    val isDrawn: Boolean get() = view == null || drawn
 
     /** Pone la pantalla de espera hasta [height] píxeles desde arriba (la barra propia va debajo). Si ya está, nada. */
     fun show(blockBack: Boolean, height: Int) {
@@ -69,9 +76,34 @@ internal class WaitOverlay(private val service: AccessibilityService) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
+        drawn = false
         windowManager.addView(root, params)
         view = root
         if (blockBack) registerBack(root)
+        // Añadir la ventana no la dibuja: se espera a su primer cuadro y a que el sistema lo componga.
+        root.viewTreeObserver.addOnPreDrawListener(
+            object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    root.viewTreeObserver.removeOnPreDrawListener(this)
+                    handler.postDelayed(markDrawn, COMPOSE_MS)
+                    return true
+                }
+            },
+        )
+        handler.postDelayed(markDrawn, DRAW_MAX_MS)
+    }
+
+    /** Hace [action] cuando la pantalla de espera ya se ve; si no hay ninguna puesta, al momento. */
+    fun afterDrawn(action: () -> Unit) {
+        if (isDrawn) action() else waiting += action
+    }
+
+    private fun becomeDrawn() {
+        if (view == null || drawn) return
+        drawn = true
+        val actions = waiting.toList()
+        waiting.clear()
+        actions.forEach { it() }
     }
 
     /**
@@ -115,6 +147,9 @@ internal class WaitOverlay(private val service: AccessibilityService) {
         val target = view ?: return
         regrab?.let(handler::removeCallbacks)
         regrab = null
+        handler.removeCallbacks(markDrawn)
+        waiting.clear()
+        drawn = false
         view = null
         unregisterBack(target)
         try {
@@ -148,6 +183,12 @@ internal class WaitOverlay(private val service: AccessibilityService) {
 
     private companion object {
         const val SPINNER_DP = 44
+
+        /** Tras el primer cuadro, lo que tarda el sistema en ponerlo en pantalla. */
+        const val COMPOSE_MS = 40L
+
+        /** Si el primer cuadro no llega, se da por dibujada pasado este tiempo. */
+        const val DRAW_MAX_MS = 200L
 
         /** Lo que se espera a que Instagram recupere el foco antes de un atrás propio. */
         const val RELEASE_MS = 120L

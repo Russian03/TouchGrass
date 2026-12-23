@@ -2,6 +2,7 @@ package io.github.russian03.touchgrass.overlay
 
 import android.accessibilityservice.AccessibilityService
 import android.content.res.Configuration
+import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Build
 import android.view.Gravity
@@ -22,8 +23,9 @@ import io.github.russian03.touchgrass.core.snapshot.Bounds
  * borde de abajo (menos la zona del gesto de salir, que queda libre), como la barra clásica de la app, que tapa del
  * todo la pastilla de Instagram. Los toques de la
  * barra no llegan a Instagram. Con la barra activa coge el foco, para que el atrás (gesto o botón) no saque de
- * «Siguiendo»: se queda en la barra y no hace nada. Además pone escudos transparentes (p. ej. sobre la flecha de volver,
- * que llevaría a «Para ti») que no dejan tocar lo que tapan.
+ * «Siguiendo»: se queda en la barra y no hace nada. Además pone escudos del color de la cabecera (p. ej. sobre la
+ * flecha de volver, que llevaría a «Para ti»): se ve, pero no se puede tocar. Y pinta del color de la barra
+ * la franja libre de abajo, para que no se vea moverse lo que hay detrás.
  *
  * Montar la interfaz tarda, y se notaba como un tirón al cambiar de pantalla. Por eso la ventana se prepara de
  * antemano ([prepare]), invisible y sin tocar nada, y solo se muestra u oculta. Mientras se ve la pantalla de espera
@@ -37,6 +39,9 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
     private var params: WindowManager.LayoutParams? = null
     private var shields: List<View> = emptyList()
     private var shieldZones: List<Bounds> = emptyList()
+    private var fill: View? = null
+    private var fillParams: WindowManager.LayoutParams? = null
+    private var dark = false
     private var owner: OverlayLifecycleOwner? = null
     private var backCallback: Any? = null
     private var placed: Bounds? = null
@@ -93,6 +98,7 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         focusable = wanted
         current.flags = if (wanted) SHOWN_FLAGS else SHOWN_FLAGS or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         root.alpha = 1f
+        fill?.alpha = 1f
         update(root, current)
     }
 
@@ -106,6 +112,7 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         if (!shown) return
         shown = false
         root.alpha = 0f
+        fill?.alpha = 0f
         current.flags = HIDDEN_FLAGS
         update(root, current)
     }
@@ -113,6 +120,9 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
     /** Quita la ventana del todo: al salir de la app no debe quedar ninguna ventana puesta. */
     fun release() {
         hide()
+        fill?.let(::removeView)
+        fill = null
+        fillParams = null
         val root = bar ?: return
         unregisterBack(root)
         bar = null
@@ -124,9 +134,9 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
 
     private fun create(over: Bounds?) {
         val lifecycle = OverlayLifecycleOwner().also { it.start() }
-        val dark =
+        dark =
             service.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-                Configuration.UI_MODE_NIGHT_YES
+            Configuration.UI_MODE_NIGHT_YES
         val frame = frame(over)
         val root = KeyTrap().apply {
             setViewTreeLifecycleOwner(lifecycle)
@@ -158,6 +168,7 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         params = layout
         owner = lifecycle
         placed = over
+        placeFill(frame)
     }
 
     /** Recoloca la barra ya preparada sobre [over]. */
@@ -171,6 +182,55 @@ internal class NavBarOverlay(private val service: AccessibilityService) {
         current.y = frame.y
         update(root, current)
         placed = over
+        placeFill(frame)
+    }
+
+    /**
+     * La franja libre bajo la barra (la zona del gesto de salir) se pinta del color de la barra: sin eso se ve moverse
+     * lo que hay debajo de Instagram. No recibe toques, así que el gesto de salir de la app funciona igual. Con botones
+     * de navegación no hay franja que pintar: esa zona es la barra del sistema.
+     */
+    private fun placeFill(frame: NavFrame) {
+        val metrics = service.resources.displayMetrics
+        val gap =
+            NavPlacement.gap(frame, NavPlacement.screenHeight(windowManager, metrics.heightPixels))
+                .takeIf { NavPlacement.gestureNavigation(service, windowManager) && it.height > 0 }
+        val view = fill
+        if (gap == null) {
+            view?.let(::removeView)
+            fill = null
+            fillParams = null
+            return
+        }
+        if (view == null) {
+            val created =
+                View(service).apply {
+                    setBackgroundColor(if (dark) Color.BLACK else Color.WHITE)
+                    alpha = if (shown) 1f else 0f
+                }
+            val layout =
+                WindowManager.LayoutParams(
+                    gap.width,
+                    gap.height,
+                    WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    HIDDEN_FLAGS,
+                    PixelFormat.TRANSLUCENT,
+                ).apply {
+                    gravity = Gravity.TOP or Gravity.START
+                    x = gap.x
+                    y = gap.y
+                }
+            windowManager.addView(created, layout)
+            fill = created
+            fillParams = layout
+        } else {
+            val layout = fillParams ?: return
+            layout.width = gap.width
+            layout.height = gap.height
+            layout.x = gap.x
+            layout.y = gap.y
+            update(view, layout)
+        }
     }
 
     private fun frame(over: Bounds?): NavFrame {

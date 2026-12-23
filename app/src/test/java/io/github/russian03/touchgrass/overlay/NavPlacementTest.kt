@@ -35,6 +35,23 @@ class NavPlacementTest {
     }
 
     @Test
+    fun `la franja de abajo va de la barra al borde de la pantalla`() {
+        val frame = NavPlacement.frame(tabs, width, height, inset, density)
+        val gap = NavPlacement.gap(frame, height)
+
+        assertThat(gap.y).isEqualTo(frame.y + frame.height)
+        assertThat(gap.y + gap.height).isEqualTo(height)
+        assertThat(gap.width).isEqualTo(width)
+    }
+
+    @Test
+    fun `no hay franja si la barra llega al borde`() {
+        val gap = NavPlacement.gap(NavFrame(0, 2000, width, 400), height)
+
+        assertThat(gap.height).isEqualTo(0)
+    }
+
+    @Test
     fun `empieza por encima de la barra real y la tapa entera`() {
         val frame = NavPlacement.frame(tabs, width, height, inset, density)
 

@@ -11,7 +11,7 @@ Con tu permiso, TouchGrass usa el servicio de accesibilidad de Android solo para
 
 ## Sin deslizar (opcional)
 
-Si activas el segundo servicio, «Sin deslizar» (Android 13 o superior), mientras están delante las pantallas principales de Instagram (mensajes, perfil, crear, etc.) recibe tus toques antes que Instagram (dónde está el dedo y cómo se mueve), traga los deslizamientos hacia los lados y repite las pulsaciones. Mientras usas el tiempo que has pedido no actúa. Para saber cuándo actuar mira qué app está delante y, en Instagram, los identificadores de las vistas y la posición de las pestañas y del teclado. Escucha el botón de bajar volumen para poder apagarlo. No lee textos, no guarda nada y nada sale del móvil. No hace nada si tienes un lector de pantalla activado.
+Si activas el segundo servicio, «Sin deslizar» (Android 13 o superior), mientras Instagram está delante recibe tus toques antes que Instagram (dónde está el dedo y cómo se mueve). En las pantallas principales (mensajes, perfil, crear, etc.) traga los deslizamientos hacia los lados; en cualquier pantalla traga los que salen de los bordes (el gesto de atrás). En Buscar traga también las pulsaciones largas, para que no se abra la vista previa de un vídeo. También repite las pulsaciones. Mientras usas el tiempo que has pedido no actúa. Para saber cuándo actuar mira qué app está delante y, en Instagram, los identificadores de las vistas y la posición de las pestañas y del teclado. Escucha el botón de bajar volumen para poder apagarlo. No lee textos, no guarda nada y nada sale del móvil. No hace nada si tienes un lector de pantalla activado.
 
 ## Qué se guarda
 

@@ -133,11 +133,18 @@ class TouchGrassAccessibilityService : AccessibilityService() {
     /** Hasta cuándo la cuadrícula de Buscar no redirige: se acaba de abrir la barra de búsqueda y aún no tiene el foco. */
     private var searchUntil = Long.MIN_VALUE / 2
 
+    /** Tras pulsar la flecha de la búsqueda se sigue saliendo (resultados, escribir, cuadrícula) hasta «Siguiendo». */
+    private var searchExitUntil = Long.MIN_VALUE / 2
+    private var lastExitAt = Long.MIN_VALUE / 2
+
     /** Dónde se vio por última vez la barra real de la app (las pestañas), para poner la propia encima. */
     private var realNav: Bounds? = null
 
     /** Desde cuándo se está llevando al usuario a «Siguiendo» (con la pantalla de espera puesta); `null` si no. */
     private var redirectingSince: Long? = null
+
+    /** Cuándo se vio por primera vez «Siguiendo» al volver: la espera aguanta [FOLLOWING_SETTLE_MS] desde ahí. */
+    private var followingSeenAt: Long? = null
 
     private var lastEvalAt = 0L
 
@@ -519,7 +526,7 @@ class TouchGrassAccessibilityService : AccessibilityService() {
             redirectingSince = now
             syncWait()
             hideNav()
-            goFollowing()
+            wait.afterDrawn { goFollowing() }
             scheduleEvaluation(TRIP_STEP_MS)
             return
         }
@@ -566,7 +573,7 @@ class TouchGrassAccessibilityService : AccessibilityService() {
                 heldRule = null
                 silentBackGuard.reset()
                 overlay.hide()
-                if (redirectingSince != null && !isFollowing(decision)) {
+                if (redirectingSince != null) {
                     scheduleEvaluation(NAV_POLL_MS)
                     return
                 }
@@ -595,7 +602,13 @@ class TouchGrassAccessibilityService : AccessibilityService() {
                 heldRule = null
                 silentBackGuard.reset()
                 overlay.hide()
-                exitShield.show(decision.zones) { onExitTap(decision.rule) }
+                if (decision.rule.id == SEARCH_EXIT_RULE && now < searchExitUntil) {
+                    // Instagram devolvió a una pantalla intermedia de la búsqueda: se sigue saliendo.
+                    if (now - lastExitAt > EXIT_AGAIN_MS) onExitTap(decision.rule)
+                    scheduleEvaluation(NAV_POLL_MS)
+                } else {
+                    exitShield.show(decision.zones) { onExitTap(decision.rule) }
+                }
             }
             is BlockDecision.GoTo -> {
                 confirmation.reset()
@@ -781,14 +794,24 @@ class TouchGrassAccessibilityService : AccessibilityService() {
      * al momento, antes de que Instagram cambie, y después se hace lo que dice la regla (pulsar el botón o un atrás).
      */
     private fun onExitTap(rule: Rule) {
-        val root = appRoot() ?: return
-        redirectingSince = SystemClock.elapsedRealtime()
+        if (appRoot() == null) return
+        val tappedAt = SystemClock.elapsedRealtime()
+        lastExitAt = tappedAt
+        if (rule.id == SEARCH_EXIT_RULE) {
+            searchExitUntil = tappedAt + SEARCH_EXIT_MS
+            searchUntil = Long.MIN_VALUE / 2
+        }
+        redirectingSince = tappedAt
         syncWait()
         exitShield.hide()
         val action = rule.action
-        // La cruz de crear no responde a un clic accesible: se cierra con un atrás, como el botón del móvil.
-        if (action !is Action.Click || !clickNode(root, action)) pressBack()
-        scheduleEvaluation(TRIP_POLL_MS)
+        // Solo cuando la espera ya se ve se toca el botón de Instagram: si no, empezaría a moverse antes.
+        wait.afterDrawn {
+            val root = appRoot()
+            // La cruz de crear no responde a un clic accesible: se cierra con un atrás, como el botón del móvil.
+            if (root == null || action !is Action.Click || !clickNode(root, action)) pressBack()
+            scheduleEvaluation(TRIP_POLL_MS)
+        }
     }
 
     /** El botón de la casa de la barra de mensajes: a «Siguiendo» con la pantalla de espera puesta. */
@@ -797,7 +820,7 @@ class TouchGrassAccessibilityService : AccessibilityService() {
         // Primero se pone la espera y después se quita la barra: nunca hay un hueco entre las dos.
         syncWait()
         hideNav()
-        goFollowing()
+        wait.afterDrawn { goFollowing() }
         scheduleEvaluation(TRIP_STEP_MS)
     }
 
@@ -807,10 +830,17 @@ class TouchGrassAccessibilityService : AccessibilityService() {
      */
     private fun updateRedirecting(decision: BlockDecision, remaining: Long?, now: Long) {
         val since = redirectingSince
+        val arrived = decision is BlockDecision.NavBar && isFollowing(decision) && trip == null
+        if (!arrived) {
+            followingSeenAt = null
+        } else if (followingSeenAt == null) {
+            followingSeenAt = now
+        }
         redirectingSince = when {
             remaining != null -> null
-            decision is BlockDecision.NavBar && isFollowing(decision) && trip == null -> null
             since != null && now - since > WAIT_MAX_MS -> null
+            // Instagram aún desliza «Siguiendo» al entrar: la espera se queda hasta que acabe esa animación.
+            arrived -> if (since != null && now - (followingSeenAt ?: now) < FOLLOWING_SETTLE_MS) since else null
             decision is BlockDecision.GoTo && trip == null -> since ?: now
             else -> since
         }
@@ -866,7 +896,7 @@ class TouchGrassAccessibilityService : AccessibilityService() {
     private fun redirect(now: Long) {
         if (feedSwitch.isActive || now - lastRedirectAt < REDIRECT_GAP_MS) return
         lastRedirectAt = now
-        goFollowing()
+        wait.afterDrawn { goFollowing() }
     }
 
     /** «Ir a Siguiendo»: si no se está en Inicio, primero se va a Inicio; luego dos pasos (ver [advanceFeedSwitch]). */
@@ -930,6 +960,11 @@ class TouchGrassAccessibilityService : AccessibilityService() {
             scheduleEvaluation(TRIP_POLL_MS)
             return
         }
+        // Hasta que la pantalla de espera no se ve, no se toca nada de Instagram.
+        if (!wait.isDrawn) {
+            scheduleEvaluation(DRAW_POLL_MS)
+            return
+        }
         if (now - current.lastStepAt >= TRIP_STEP_MS) {
             val tab = current.tab
             val last = current.last
@@ -940,7 +975,7 @@ class TouchGrassAccessibilityService : AccessibilityService() {
                     if (last == SEARCH_BAR_ID) searchUntil = now + SEARCH_GRACE_MS
                     current.finalClickAt = now
                 }
-                !tabDone && clickVisible(root, tab!!) -> {
+                !tabDone && clickVisible(root, tab) -> {
                     current.lastStepAt = now
                     current.tabClickedAt = now
                     if (last == null) current.finalClickAt = now
@@ -1166,6 +1201,9 @@ class TouchGrassAccessibilityService : AccessibilityService() {
         const val TRIP_MS = 4_000L
         const val TRIP_STEP_MS = 250L
         const val TRIP_POLL_MS = 100L
+
+        /** Cada cuánto se mira si la pantalla de espera ya se ve, antes de tocar nada de Instagram. */
+        const val DRAW_POLL_MS = 25L
         const val TRIP_ARRIVE_MIN_MS = 120L
         const val TRIP_ARRIVE_MAX_MS = 3_000L
 
@@ -1180,6 +1218,13 @@ class TouchGrassAccessibilityService : AccessibilityService() {
         const val ADD_ID = "action_bar_left_button"
         const val SEARCH_BAR_ID = "action_bar_search_edit_text"
         const val EXPLORE_GRID_RULE = "explore_grid"
+        const val SEARCH_EXIT_RULE = "search_exit"
+
+        /** Cuánto se sigue saliendo de la búsqueda tras pulsar su flecha. */
+        const val SEARCH_EXIT_MS = 4_000L
+
+        /** Lo mínimo entre dos pulsaciones propias de la flecha. */
+        const val EXIT_AGAIN_MS = 350L
         const val NAV_PREFS = "nav_geometry"
         const val NAV_KEY = "real_nav"
         const val NAV_MIN_BOTTOM = 0.7
@@ -1191,6 +1236,9 @@ class TouchGrassAccessibilityService : AccessibilityService() {
 
         /** Lo máximo que dura la pantalla de espera de una redirección. */
         const val WAIT_MAX_MS = 6_000L
+
+        /** Lo que dura la animación con la que Instagram entra en «Siguiendo»: la espera aguanta hasta que acaba. */
+        const val FOLLOWING_SETTLE_MS = 450L
 
         /** Lo que se espera, con la redirección sin avanzar, antes de un atrás de recuperación. */
         const val RECOVER_AFTER_MS = 1_500L

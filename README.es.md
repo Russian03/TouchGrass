@@ -37,13 +37,18 @@ se acaban, vuelve la pausa.
   pantalla blanca con una ruedita.
 - **Instagram, solo desde *Siguiendo*.** TouchGrass dibuja su propia barra de navegación
   encima de la de Instagram, con crear, inicio, mensajes, buscar, perfil y un botón de
-  TouchGrass para pedir tiempo. Mensajes, tu perfil, crear y la barra de búsqueda funcionan
-  con normalidad. Un reel abierto desde Buscar te devuelve a la barra de búsqueda. Los reels
-  que abres desde *Siguiendo* o un perfil se ven libremente. La barra solo sale en las
-  pantallas principales, no dentro de una publicación, un chat o un perfil.
+  TouchGrass para pedir tiempo. La barra marca en qué pantalla estás (y ese botón no se
+  puede volver a pulsar), y la flecha de volver de *Siguiendo* no hace nada. Mensajes, tu
+  perfil, crear y la barra de búsqueda funcionan con normalidad; salir de la búsqueda te
+  lleva a *Siguiendo*. Un reel abierto desde Buscar te devuelve a la barra de búsqueda. Los
+  reels que abres desde *Siguiendo* o un perfil se ven libremente. La barra solo sale en las
+  pantallas principales, no dentro de una publicación, un chat o un perfil. Antes de tocar
+  un botón de Instagram, TouchGrass pone la pantalla blanca, para que no se vea el cambio.
 - **Sin deslizar (opcional, Android 13+).** Un segundo servicio de accesibilidad, apagado por
   defecto y con su propio consentimiento, impide deslizar de lado entre pestañas en las
-  pantallas principales de Instagram. Nunca lee textos. No actúa mientras usas tiempo pedido.
+  pantallas principales de Instagram y el gesto de atrás desde los bordes en todas, y en
+  Buscar las pulsaciones largas (la vista previa de un vídeo). Nunca lee textos. No actúa
+  mientras usas tiempo pedido.
 - **Saldo diario.** Eliges cuántos minutos al día puedes desbloquear (hasta 4 h). El día se
   renueva a las 8:00. Bajar el límite se aplica al momento; subirlo, a partir del mes siguiente.
 - **Pedir tiempo, con motivo.** Eliges la app, los minutos y para qué (Baño, Comer, Bus,
@@ -174,8 +179,8 @@ clave de TouchGrass. No la instales: descárgala solo de las Releases de este re
   guarda lo que hay en tu pantalla.
 - Guarda en tu móvil dónde está la barra de pestañas de Instagram (cuatro números), para
   colocar la suya a la primera.
-- El servicio opcional *Sin deslizar* recibe tus toques mientras están delante las pantallas
-  principales de Instagram, solo para tragar los deslizamientos laterales. No lee textos ni
+- El servicio opcional *Sin deslizar* recibe tus toques mientras Instagram está delante, solo
+  para tragar los deslizamientos laterales y el gesto de atrás. No lee textos ni
   guarda nada.
 - Tu nombre, tu límite, los desbloqueos (con su motivo) y las estadísticas se guardan solo en
   tu móvil y no se copian a la nube.
